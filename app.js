@@ -128,6 +128,8 @@ function aside(id,ref){const o=people[id].o;if(!o.desk)return[];const p=home(id)
  return[[c[0]+f[0]*d,c[1]+f[1]*d],c]}
 const near=(a,b,d=.25)=>Math.hypot(a[0]-b[0],a[1]-b[1])<d;
 const outAt=i=>[-14.4-(i%6)*.9,-2.6+Math.floor(i/6)*1.6+(i%2)*.2];
+// fila en pasos perdidos: serpentina con separación constante; el puesto 0 está junto a la puerta
+const COLA=Array.from({length:24},(_,i)=>{const f=Math.floor(i/6),c=i%6;return[-14.2-(f%2?5-c:c)*1.1,f*1.1]});
 const exits=Object.fromEntries([...OFICIOS,...COLUMNAS].map((o,i)=>[o.id,outAt(i)]));
 function plan(id,from,tos){let cur=from;const path=[];
  tos.forEach(to=>{const isHome=to=='home';let b=isHome?home(id):to=='out'?exits[id]:typeof to=='string'?(to==id?home(id):front(to)):to;
@@ -141,16 +143,21 @@ function plan(id,from,tos){let cur=from;const path=[];
 // ---------- reproducción ----------
 let speed=1,playing=false,les=null,step=0,idle=0,sel=null,tab='ce',moving=null;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function reset(outs=[]){for(const id in people){if(id=='YO')continue;const P=people[id],i=outs.indexOf(id);if(i>=0)put(P,outAt(i),[1,0]);else put(P,home(id),facing(home(id)));P.halo.visible=false;P.bag.visible=false}
+function reset(outs=[],cola){for(const id in people){if(id=='YO')continue;const P=people[id],i=outs.indexOf(id);if(i>=0)put(P,cola?COLA[i]:outAt(i),cola&&i?[COLA[i-1][0]-COLA[i][0],COLA[i-1][1]-COLA[i][1]]:[1,0]);else put(P,home(id),facing(home(id)));P.halo.visible=false;P.bag.visible=false}
  linkG.clear();guide.visible=false;ringMark.visible=false;you.g.visible=false}
 function link(ids){linkG.clear();if(!ids)return;const p=ids.map(i=>people[i].g.position);
  for(let i=0;i<p.length-1;i++){const a=p[i].clone().setY(p[i].y+2),b=p[i+1].clone().setY(p[i+1].y+2),m=a.clone().lerp(b,.5);m.y+=1+a.distanceTo(b)*.12;
   const c=new T.QuadraticBezierCurve3(a,m,b);const t=new T.Mesh(new T.TubeGeometry(c,40,.045,6),glow('#ffd668'));const s=new T.Mesh(new T.SphereGeometry(.16,12,10),glow('#fff'));s.userData={c,i,n:p.length-1};linkG.add(t,s)}}
-function goStep(n){step=n;idle=0;reset(les.out);guide.visible=!!les.ring;
- for(let i=0;i<n;i++)les.steps[i].m.forEach(m=>{const P=people[m.who],pa=plan(m.who,pos(P),m.to),l=pa[pa.length-1];if(l)put(P,l.p,m.face||l.face)});
- const st=les.steps[n];st.m.forEach(m=>{const P=people[m.who];P.path=plan(m.who,pos(P),m.to);P.wait=m.wait||0;P.end=m.face});
+const trayecto=m=>{const from=pos(people[m.who]);if(!m.flow)return plan(m.who,from,m.to);
+ const i=les.out.indexOf(m.who);return[...COLA.slice(0,i).reverse().map(p=>({p})),...plan(m.who,COLA[0],m.to).map(q=>({...q,stop:0}))]};
+let grupo=-1;
+function anuncia(){const g=les.steps[step].grupos;if(!g)return;let k=0;g.forEach(([,ids],i)=>{if(ids.some(id=>people[id].g.position.x>-13.4))k=i});if(k==grupo)return;grupo=k;
+ g.forEach(([,ids],i)=>ids.forEach(id=>people[id].halo.visible=i==k));const e=$('#live');if(e)e.textContent='Entra: '+g[k][0]}
+function goStep(n){step=n;idle=0;grupo=-1;reset(les.out,les.fila);guide.visible=!!les.ring;
+ for(let i=0;i<n;i++)les.steps[i].m.forEach(m=>{const P=people[m.who],pa=trayecto(m),l=pa[pa.length-1];if(l)put(P,l.p,m.face||l.face)});
+ const st=les.steps[n];st.m.forEach(m=>{const P=people[m.who];P.path=trayecto(m);P.wait=m.wait||0;P.end=m.face});
  (st.hl||st.m.map(m=>m.who)).forEach(i=>people[i].halo.visible=true);if(st.bag)people[st.bag].bag.visible=true;link(st.link);render()}
-function openLes(id){les=RECORRIDOS.find(l=>l.id==id);sel=null;playing=!calm;goStep(0)}
+function openLes(id){les=RECORRIDOS.find(l=>l.id==id);sel=null;playing=!calm;view('iso');if(les.fila){cen.x=-3.6;dist*=1.12}goStep(0)}
 function walk(P,dt){
  if(P.wait>0){P.wait-=dt;P.walk*=.8}
  else if(P.path.length){const n=P.path[0],[x,z]=pos(P),dx=n.p[0]-x,dz=n.p[1]-z,d=Math.hypot(dx,dz),v=2.3*dt;
@@ -194,7 +201,7 @@ function render(){
    <div class="list">${[['A1','Aprendices'],['C1','Compañeros'],['M1','Maestros']].map(([i,n])=>`<button data-of="${i}"><b>${n[0]}</b><span>${n}<small>En las columnas</small></span></button>`).join('')}</div>
    <p class="mut">Disposición de referencia, inspirada en el Rito Escocés Antiguo y Aceptado. Cambia según el rito, la obediencia y el taller: corrígela con tu ritual.</p>`}
  if(tab=='ce'){
-  if(les){const s=les.steps[step];h=`<div class="now"><h2>${esc(les.n)}</h2><strong>${esc(s.t)}</strong><p>${esc(s.d)}</p></div>
+  if(les){const s=les.steps[step];h=`<div class="now"><h2>${esc(les.n)}</h2><strong>${esc(s.t)}</strong><p>${esc(s.d)}</p>${s.grupos?`<strong id="live">${grupo<0?'':'Entra: '+esc(s.grupos[grupo][0])}</strong>`:''}</div>
    <div class="row g"><button data-a="prev" ${step?'':'disabled'}>Anterior</button><button class="p" data-a="play">${playing?'Pausa':'Reproducir'}</button><button data-a="next" ${step<les.steps.length-1?'':'disabled'}>Siguiente</button></div>
    <div class="row"><button data-a="speed">Velocidad ${speed}×</button><button data-a="all">Otros recorridos</button></div>
    <ol>${les.steps.map((q,i)=>`<li><button data-step="${i}" class="${i==step?'on':''}">${esc(q.t)}</button></li>`).join('')}</ol>`}
@@ -251,6 +258,7 @@ const labs=$('#labels');const L=[];
 const cp3=V(0,0,0),lk=V(0,0,0);let last=performance.now(),first=1,time=0;
 function frame(now){requestAnimationFrame(frame);const real=Math.min(.05,(now-last)/1000);last=now;time+=real;
  if(les){if(playing){let dt=real*speed;while(dt>0){const q=Math.min(dt,.05);for(const i in people)walk(people[i],q);dt-=q}
+   anuncia();
    if(!busy()){idle+=real;const need=2.2+les.steps[step].d.length*.035/Math.sqrt(speed);if(idle>need){if(step<les.steps.length-1)goStep(step+1);else{playing=false;render()}}}}}
  else if(mis){walk(you,real*1.3);if(cp<mis.c.length)practice()}
  door.rotation.y+=((Object.values(people).some(P=>P.g.position.x<-11.9&&P.g.position.x>-15.5&&Math.abs(P.g.position.z)<1.2&&(P.path.length||P.walk>.1))?1.45:0)-door.rotation.y)*.12;

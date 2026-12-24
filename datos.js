@@ -35,6 +35,7 @@ const GRADO = {
 };
 const APR=['A1','A2','A3','A4'], COM=['C1','C2'], MAE=['M1','M2','M3','M4'];
 const OFI=['EX','HO','TE','SE','OR','2V','1V'];
+// flow: camina en fila, sin pausas. grupos: rótulos según quién cruza la puerta.
 // m: movimientos [quién, destinos...]. Destino: [x,z], 'home' (su lugar) o el id de un oficial.
 const fila=(ids,to)=>ids.map((id,i)=>({who:id,to:[to],wait:i*.75}));
 const colecta=(who,obj,cierre)=>[
@@ -52,14 +53,12 @@ const RECORRIDOS = [
   {t:'De Norte a Oriente',d:'Se bordea el pavimento mosaico sin pisarlo. En las esquinas se gira en escuadra.',m:[{who:'MC',to:[[5,-3],[5,0]]}],hl:['VM']},
   {t:'De Oriente a Sur',d:'Se cruza delante de Oriente. Muchos talleres hacen aquí un saludo al pasar.',m:[{who:'MC',to:[[5,3],[0,3]]}],hl:['2V']},
   {t:'Regreso a Occidente',d:'Se completa la vuelta: Occidente, Norte, Oriente, Sur y Occidente.',m:[{who:'MC',to:[[-5,3],'home']}]}]},
- {id:'ent',n:'Entrada en procesión',s:'Quién entra primero y dónde se coloca',out:[...APR,...COM,...MAE,...OFI,'VM'],steps:[
-  {t:'Todos en pasos perdidos',d:'El Maestro de Ceremonias ordena la fila fuera del templo. El Guarda Templo abre la puerta.',m:[{who:'MC',to:[[-9.4,-1.4]],face:[0,1]}],hl:['MC','GT']},
-  {t:'Entran los Aprendices',d:'Entran primero y van a la columna del Norte.',m:fila(APR,'home'),hl:APR},
-  {t:'Entran los Compañeros',d:'Van a la columna del Sur. Dan la vuelta por Norte y Oriente para respetar el sentido de la marcha.',m:fila(COM,'home'),hl:COM},
-  {t:'Entran los Maestros',d:'Completan ambas columnas.',m:fila(MAE,'home'),hl:MAE},
-  {t:'Entran los oficiales',d:'Cada uno ocupa su puesto. Los Vigilantes cierran este grupo.',m:fila(OFI,'home'),hl:OFI},
-  {t:'Entra el Venerable Maestro',d:'Entra al final, con todos de pie, precedido por el Maestro de Ceremonias.',m:[{who:'MC',to:[[7,-1.6]]},{who:'VM',to:['home'],wait:1.6}],hl:['VM']},
-  {t:'Puerta cerrada',d:'El Maestro de Ceremonias vuelve a su lugar y el Guarda Templo cierra la puerta.',m:[{who:'MC',to:['home']}],hl:['GT']}]},
+ {id:'ent',n:'Entrada en procesión',s:'Todos en una sola fila, cuadrando el templo',fila:1,out:['MC',...APR,...COM,...MAE,...OFI,'VM'],steps:[
+  {t:'Todos en pasos perdidos',d:'El Maestro de Ceremonias encabeza una sola fila: Aprendices, Compañeros, Maestros, oficiales y, al final, el Venerable Maestro.',m:[],hl:['MC','GT']},
+  {t:'Entra la procesión',d:'Entran todos seguidos y avanzan cuadrando el templo: Occidente, Norte, Oriente y Sur. Cada uno deja la fila al llegar a su lugar.',
+   m:[{who:'MC',to:[[5,-3],[5,3],[-5,3],'home'],flow:1},...[...APR,...COM,...MAE,...OFI,'VM'].map(who=>({who,to:['home'],flow:1}))],
+   grupos:[['Maestro de Ceremonias',['MC']],['Aprendices',APR],['Compañeros',COM],['Maestros',MAE],['Oficiales',OFI],['Venerable Maestro',['VM']]]},
+  {t:'Puerta cerrada',d:'Con el Venerable Maestro en Oriente y todos en su lugar, el Guarda Templo cierra la puerta.',m:[],hl:['GT']}]},
  {id:'tar',n:'Un hermano llega tarde',s:'Llamada, permiso y entrada',out:['M3'],steps:[
   {t:'Llama a la puerta',d:'El hermano llama y espera fuera. No entra por su cuenta.',m:[{who:'M3',to:[[-14.2,0]]}],hl:['M3']},
   {t:'El Guarda Templo anuncia',d:'El aviso pasa del Guarda Templo al Primer Vigilante, y de este al Venerable Maestro.',m:[],link:['GT','1V','VM'],hl:['GT','1V','VM']},
