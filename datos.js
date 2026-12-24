@@ -1,4 +1,5 @@
 // CONTENIDO EDITABLE. Eje x: Occidente (-) a Oriente (+). Eje z: Norte (-) a Sur (+).
+const ESTANDARTE = ['Augusta y','Respetable','Logia','N.º 167'];
 const OFICIOS = [
  {id:'VM',n:'Venerable Maestro',p:[11.3,0],desk:1,big:1,lugar:'Oriente, al centro',
   f:['Preside y dirige los trabajos.','Abre y cierra la tenida.','Concede la palabra y somete los asuntos a votación.']},

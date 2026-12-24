@@ -43,6 +43,11 @@ const glow=c=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide});
  add(g,new T.CircleGeometry(.55,32),glow('#ffd84f'),4.7,.2,0);
  for(let i=0;i<16;i++){const a=i/16*Math.PI*2,m=add(g,new T.PlaneGeometry(.09,.3),glow('#ffd84f'),4.7+Math.sin(a)*.8,.2+Math.cos(a)*.8,0);m.rotation.z=-a}
  const mo=new T.Shape();mo.absarc(0,0,.6,.6,Math.PI*2-.6,false);mo.absarc(.32,0,.38,Math.PI*2-1.1,1.1,true);add(g,new T.ShapeGeometry(mo,24),glow('#f4f5ff'),-4.7,.2,0);}
+// estandarte de la logia
+{const t=tex(384,576,(g,w,h)=>{g.fillStyle='#8f1429';g.fillRect(0,0,w,h);g.strokeStyle='#f0c860';g.lineWidth=10;g.strokeRect(16,16,w-32,h-32);g.fillStyle='#ffe3a0';g.textAlign='center';
+  ESTANDARTE.forEach((l,i,a)=>{g.font=(i==a.length-1?'bold 78px':'56px')+' Marcellus,Georgia,serif';g.fillText(l,w/2,125+i*115,w-60)})});
+ const x=12.3,z=2.55;cyl(S,.22,.28,.12,'#5b3420',x,.66,z);cyl(S,.04,.04,3.3,'#e0b040',x,2.25,z,8);cyl(S,.03,.03,1.6,'#e0b040',x-.06,3.75,z,8).rotation.x=Math.PI/2;add(S,new T.SphereGeometry(.09,12,10),'#f0bb3a',x,3.95,z);
+ const m=add(S,new T.PlaneGeometry(1.4,2.1),t,x-.1,2.68,z);m.rotation.y=-Math.PI/2;t.side=T.DoubleSide}
 // pavimento, cuadro de logia y tres pilares
 const pav=tex(704,480,(g,w,h)=>{const s=32;for(let y=0;y<h/s;y++)for(let x=0;x<w/s;x++){g.fillStyle=(x+y)%2?'#151217':'#f8f5ef';g.fillRect(x*s,y*s,s,s)}
  g.fillStyle='#5a1022';g.fillRect(96,96,w-192,h-192);g.strokeStyle='#e6b84c';g.lineWidth=5;g.strokeRect(108,108,w-216,h-216);
