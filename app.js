@@ -44,8 +44,9 @@ const glow=c=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide});
  for(let i=0;i<16;i++){const a=i/16*Math.PI*2,m=add(g,new T.PlaneGeometry(.09,.3),glow('#ffd84f'),4.7+Math.sin(a)*.8,.2+Math.cos(a)*.8,0);m.rotation.z=-a}
  const mo=new T.Shape();mo.absarc(0,0,.6,.6,Math.PI*2-.6,false);mo.absarc(.32,0,.38,Math.PI*2-1.1,1.1,true);add(g,new T.ShapeGeometry(mo,24),glow('#f4f5ff'),-4.7,.2,0);}
 // estandarte de la logia
-{const t=tex(384,576,(g,w,h)=>{g.fillStyle='#8f1429';g.fillRect(0,0,w,h);g.strokeStyle='#f0c860';g.lineWidth=10;g.strokeRect(16,16,w-32,h-32);g.fillStyle='#ffe3a0';g.textAlign='center';
-  ESTANDARTE.forEach((l,i,a)=>{g.font=(i==a.length-1?'bold 78px':'56px')+' Marcellus,Georgia,serif';g.fillText(l,w/2,125+i*115,w-60)})});
+{const t=tex(384,576,(g,w,h)=>{g.fillStyle='#64182d';g.fillRect(0,0,w,h);g.strokeStyle='#f0c860';g.lineWidth=10;g.strokeRect(16,16,w-32,h-32);g.fillStyle='#ffe3a0';g.textAlign='center';
+  g.font='bold 62px Marcellus,Georgia,serif';ESTANDARTE.forEach((l,i)=>g.fillText(l,w/2,448+i*74,w-60));
+  const im=new Image;im.onload=()=>{g.drawImage(im,32,46,320,320);t.map.needsUpdate=true};im.src=LOGO});
  const x=12.3,z=2.55;cyl(S,.22,.28,.12,'#5b3420',x,.66,z);cyl(S,.04,.04,3.3,'#e0b040',x,2.25,z,8);cyl(S,.03,.03,1.6,'#e0b040',x-.06,3.75,z,8).rotation.x=Math.PI/2;add(S,new T.SphereGeometry(.09,12,10),'#f0bb3a',x,3.95,z);
  const m=add(S,new T.PlaneGeometry(1.4,2.1),t,x-.1,2.68,z);m.rotation.y=-Math.PI/2;t.side=T.DoubleSide}
 // pavimento, cuadro de logia y tres pilares
@@ -62,7 +63,7 @@ box(S,.8,1,1.2,'#8f1f33',6.55,.5,0);box(S,.95,.08,1.35,'#e0b040',6.55,1.04,0);bo
 [[-10.6,-2.4,'B'],[-10.6,2.4,'J']].forEach(([x,z,l])=>{cyl(S,.55,.6,.25,'#8a5a1c',x,.12,z,24);cyl(S,.36,.42,3.2,'#c98a2e',x,1.8,z,24);cyl(S,.6,.38,.4,'#e0a83f',x,3.6,z,24);add(S,new T.SphereGeometry(.42,20,14),'#e8b64e',x,4.15,z);
  const t=tex(64,64,g=>{g.fillStyle='#c98a2e';g.fillRect(0,0,64,64);g.fillStyle='#3a1c06';g.font='54px Georgia';g.textAlign='center';g.fillText(l,32,51)});const m=add(S,new T.PlaneGeometry(.45,.45),t,x+.43,2.2,z);m.rotation.y=Math.PI/2});
 // bancas
-[[-6.45],[6.45]].forEach(([z])=>[[-3.2,4],[3.1,3.6]].forEach(([x,w])=>{box(S,w,.12,.55,'#7b4a28',x,.55,z);box(S,w,.7,.1,'#6a3e20',x,.95,z+Math.sign(z)*.28);[-1,1].forEach(k=>box(S,.12,.5,.5,'#5b3420',x+k*(w/2-.2),.27,z))}));
+[[-6.45],[6.45]].forEach(([z])=>[[-3.2,4],[2.35,2.9]].forEach(([x,w])=>{box(S,w,.12,.55,'#7b4a28',x,.55,z);box(S,w,.7,.1,'#6a3e20',x,.95,z+Math.sign(z)*.28);[-1,1].forEach(k=>box(S,.12,.5,.5,'#5b3420',x+k*(w/2-.2),.27,z))}));
 // guía de circulación
 const guide=new T.Group;S.add(guide);
 {const gm=glow('#ffe08a');for(let s=0;s<32;s+=1){const [x,z,dx,dz]=ringAt(s+.5);const sh=new T.Shape();sh.moveTo(-.16,-.2);sh.lineTo(0,-.05);sh.lineTo(.16,-.2);sh.lineTo(0,.24);sh.closePath();const m=new T.Mesh(new T.ShapeGeometry(sh),gm);m.rotation.set(-Math.PI/2,0,0);const p=new T.Group;p.add(m);p.position.set(x,.03,z);p.rotation.y=Math.atan2(-dx,-dz);guide.add(p)}}
@@ -153,7 +154,7 @@ const trayecto=m=>{const from=pos(people[m.who]);if(!m.flow)return plan(m.who,fr
 let grupo=-1;
 function anuncia(){const g=les.steps[step].grupos;if(!g)return;let k=0;g.forEach(([,ids],i)=>{if(ids.some(id=>people[id].g.position.x>-13.4))k=i});if(k==grupo)return;grupo=k;
  g.forEach(([,ids],i)=>ids.forEach(id=>people[id].halo.visible=i==k));const e=$('#live');if(e)e.textContent='Entra: '+g[k][0]}
-function goStep(n){step=n;idle=0;grupo=-1;reset(les.out,les.fila);guide.visible=!!les.ring;
+function goStep(n){step=n;idle=0;grupo=-1;reset(les.out,les.fila);for(const i in les.ini)put(people[i],...les.ini[i]);guide.visible=!!les.ring;
  for(let i=0;i<n;i++)les.steps[i].m.forEach(m=>{const P=people[m.who],pa=trayecto(m),l=pa[pa.length-1];if(l)put(P,l.p,m.face||l.face)});
  const st=les.steps[n];st.m.forEach(m=>{const P=people[m.who];P.path=trayecto(m);P.wait=m.wait||0;P.end=m.face});
  (st.hl||st.m.map(m=>m.who)).forEach(i=>people[i].halo.visible=true);if(st.bag)people[st.bag].bag.visible=true;link(st.link);render()}
@@ -199,7 +200,7 @@ function render(){
    ${of?`<details><summary>Editar sus funciones</summary><p class="mut" style="margin:8px 0">Una por línea. Se guarda en este dispositivo.</p><textarea id="fun">${esc(txt)}</textarea><button data-a="undo" style="margin-top:8px">Restaurar lugar y texto</button></details>`:''}`}
   else h=`<p>Toca a una persona en el templo o elígela aquí.</p><div class="list">${OFICIOS.map(o=>`<button data-of="${o.id}"><b>${o.id}</b><span>${esc(o.n)}<small>${saved.pos?.[o.id]?'Lugar adaptado por ti':esc(o.lugar)}</small></span></button>`).join('')}</div>
    <div class="list">${[['A1','Aprendices'],['C1','Compañeros'],['M1','Maestros']].map(([i,n])=>`<button data-of="${i}"><b>${n[0]}</b><span>${n}<small>En las columnas</small></span></button>`).join('')}</div>
-   <p class="mut">Disposición de referencia, inspirada en el Rito Escocés Antiguo y Aceptado. Cambia según el rito, la obediencia y el taller: corrígela con tu ritual.</p>`}
+   <p class="mut">Disposición para el Rito Escocés Antiguo y Aceptado. Si algo difiere en tu ritual, puedes cambiarlo en cada oficio.</p>`}
  if(tab=='ce'){
   if(les){const s=les.steps[step];h=`<div class="now"><h2>${esc(les.n)}</h2><strong>${esc(s.t)}</strong><p>${esc(s.d)}</p>${s.grupos?`<strong id="live">${grupo<0?'':'Entra: '+esc(s.grupos[grupo][0])}</strong>`:''}</div>
    <div class="row g"><button data-a="prev" ${step?'':'disabled'}>Anterior</button><button class="p" data-a="play">${playing?'Pausa':'Reproducir'}</button><button data-a="next" ${step<les.steps.length-1?'':'disabled'}>Siguiente</button></div>

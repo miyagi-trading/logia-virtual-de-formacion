@@ -1,5 +1,5 @@
 // CONTENIDO EDITABLE. Eje x: Occidente (-) a Oriente (+). Eje z: Norte (-) a Sur (+).
-const ESTANDARTE = ['Augusta y','Respetable','Logia','N.º 167'];
+const ESTANDARTE = ['Lautaro','N.º 167'];
 const OFICIOS = [
  {id:'VM',n:'Venerable Maestro',p:[11.3,0],desk:1,big:1,lugar:'Oriente, al centro',
   f:['Preside y dirige los trabajos.','Abre y cierra la tenida.','Concede la palabra y somete los asuntos a votación.']},
@@ -11,22 +11,22 @@ const OFICIOS = [
   f:['Vela por el cumplimiento de la constitución y los reglamentos.','Da sus conclusiones antes de cada votación.','Resume los trabajos al final.']},
  {id:'SE',n:'Secretario',p:[10.9,-4.7],desk:1,lugar:'Oriente, lado Norte, bajo la Luna',
   f:['Redacta y lee el acta, llamada trazado o plancha.','Lleva la correspondencia y los registros.','Prepara las convocatorias.']},
- {id:'TE',n:'Tesorero',p:[6.1,5.3],desk:1,lugar:'Cabecera de la columna del Sur',
+ {id:'TE',n:'Tesorero',p:[4.7,5.3],desk:1,lugar:'Columna del Sur, a continuación del Experto',
   f:['Cobra las cuotas y paga los gastos autorizados.','Lleva la contabilidad y rinde cuentas.']},
- {id:'HO',n:'Hospitalario',p:[6.1,-5.3],desk:1,lugar:'Cabecera de la columna del Norte',
+ {id:'HO',n:'Hospitalario',p:[4.7,-5.3],desk:1,lugar:'Columna del Norte, a continuación del Maestro de Ceremonias',
   f:['Hace circular el tronco de beneficencia.','Visita y atiende a los hermanos enfermos o en dificultad.']},
- {id:'MC',n:'Maestro de Ceremonias',p:[-6.7,-5.5],staff:1,lugar:'Occidente, lado Norte',
+ {id:'MC',n:'Maestro de Ceremonias',p:[6.45,-5.5],staff:1,lugar:'Lado Norte, entre Oriente y el Hospitalario',
   f:['Ordena las entradas y salidas.','Acompaña a quien se desplaza por el templo.','Hace circular el saco de proposiciones.']},
- {id:'EX',n:'Experto',p:[-6.7,5.5],lugar:'Occidente, lado Sur',
+ {id:'EX',n:'Experto',p:[6.45,5.5],lugar:'Lado Sur, entre Oriente y el Tesorero',
   f:['Verifica la calidad de los asistentes y visitantes.','Acompaña y guía a los candidatos en las ceremonias.']},
  {id:'GT',n:'Guarda Templo',p:[-11.7,1.7],sword:1,lugar:'Junto a la puerta, en Occidente',
   f:['Custodia la puerta y comprueba que esté a cubierto.','Anuncia a quien llama.','Permite entrar o salir solo con autorización.']}
 ];
 const COLUMNAS = [
- ...[-4.4,-2.7,-1,.7].map((x,i)=>({id:'A'+(i+1),n:'Aprendiz',g:1,p:[x,-5.7]})),
- ...[2.4,4.1].map((x,i)=>({id:'M'+(i+1),n:'Maestro',g:3,p:[x,-5.7]})),
+ ...[-4.7,-3.6,-2.5,-1.4].map((x,i)=>({id:'A'+(i+1),n:'Aprendiz',g:1,p:[x,-5.7]})),
+ ...[1.6,3].map((x,i)=>({id:'M'+(i+1),n:'Maestro',g:3,p:[x,-5.7]})),
  ...[-4.4,-2.8].map((x,i)=>({id:'C'+(i+1),n:'Compañero',g:2,p:[x,5.7]})),
- ...[2.6,4.1].map((x,i)=>({id:'M'+(i+3),n:'Maestro',g:3,p:[x,5.7]}))
+ ...[1.7,3.1].map((x,i)=>({id:'M'+(i+3),n:'Maestro',g:3,p:[x,5.7]}))
 ];
 const GRADO = {
  1:['Escucha y observa: en muchos talleres el Aprendiz guarda silencio en logia.','Lleva el mandil blanco con la baveta levantada.','Circula acompañado por el Maestro de Ceremonias.'],
@@ -43,16 +43,16 @@ const colecta=(who,obj,cierre)=>[
  {t:'Venerable Maestro',d:'Empieza por Oriente. Sube por el lado Norte y presenta primero al Venerable Maestro.',m:[{who,to:['VM']}],bag:who,hl:['VM']},
  {t:'Los dos Vigilantes',d:'Sigue por el Sur hasta el Primer Vigilante, en Occidente. Después da la vuelta por Norte y Oriente hasta el Segundo Vigilante.',m:[{who,to:['1V','2V']}],bag:who,hl:['1V','2V']},
  {t:'Orador y Secretario',d:'Para volver a Oriente no retrocede: pasa otra vez por Occidente y Norte. Presenta al Orador y al Secretario.',m:[{who,to:['OR','SE']}],bag:who,hl:['OR','SE']},
- {t:'Columna del Sur',d:'Baja de Oriente y recorre la columna del Sur.',m:[{who,to:[[4.1,4.4],[2.6,4.4],[-2.8,4.4],[-4.4,4.4]]}],bag:who,hl:['M3','M4','C1','C2']},
- {t:'Columna del Norte',d:'Pasa por Occidente y recorre la columna del Norte.',m:[{who,to:[[-4.4,-4.4],[-2.7,-4.4],[-1,-4.4],[.7,-4.4],[2.4,-4.4],[4.1,-4.4]]}],bag:who,hl:[...APR,'M1','M2']},
+ {t:'Columna del Sur',d:'Baja de Oriente y recorre la columna del Sur.',m:[{who,to:[[3.1,4.4],[1.7,4.4],[-2.8,4.4],[-4.4,4.4]]}],bag:who,hl:['M3','M4','C1','C2']},
+ {t:'Columna del Norte',d:'Pasa por Occidente y recorre la columna del Norte.',m:[{who,to:[[-4.7,-4.4],[-3.6,-4.4],[-2.5,-4.4],[-1.4,-4.4],[1.6,-4.4],[3,-4.4]]}],bag:who,hl:[...APR,'M1','M2']},
  {t:'Entrega',d:cierre,m:[{who,to:['VM','home']}],bag:who,hl:['VM']}];
 const RECORRIDOS = [
- {id:'cir',n:'Circular por el templo',s:'El sentido de la marcha y el pavimento',ring:1,steps:[
-  {t:'Entre columnas',d:'El recorrido empieza en Occidente, entre las dos columnas y mirando a Oriente.',m:[{who:'MC',to:[[-9,0]],face:[1,0]}]},
+ {id:'cir',n:'Circular por el templo',s:'El sentido de la marcha y el pavimento',ring:1,ini:{MC:[[-9,0],[1,0]]},steps:[
+  {t:'Entre columnas',d:'El recorrido empieza en Occidente, entre las dos columnas y mirando a Oriente.',m:[],hl:['MC']},
   {t:'De Occidente a Norte',d:'Se avanza y se gira hacia el Norte. El centro del templo queda siempre a la derecha.',m:[{who:'MC',to:[[-3,-3]]}]},
   {t:'De Norte a Oriente',d:'Se bordea el pavimento mosaico sin pisarlo. En las esquinas se gira en escuadra.',m:[{who:'MC',to:[[5,-3],[5,0]]}],hl:['VM']},
   {t:'De Oriente a Sur',d:'Se cruza delante de Oriente. Muchos talleres hacen aquí un saludo al pasar.',m:[{who:'MC',to:[[5,3],[0,3]]}],hl:['2V']},
-  {t:'Regreso a Occidente',d:'Se completa la vuelta: Occidente, Norte, Oriente, Sur y Occidente.',m:[{who:'MC',to:[[-5,3],'home']}]}]},
+  {t:'Regreso a Occidente',d:'Se completa la vuelta: Occidente, Norte, Oriente, Sur y Occidente.',m:[{who:'MC',to:[[-5,3],[-9,0]],face:[1,0]}]}]},
  {id:'ent',n:'Entrada en procesión',s:'Todos en una sola fila, cuadrando el templo',fila:1,out:['MC',...APR,...COM,...MAE,...OFI,'VM'],steps:[
   {t:'Todos en pasos perdidos',d:'El Maestro de Ceremonias encabeza una sola fila: Aprendices, Compañeros, Maestros, oficiales y, al final, el Venerable Maestro.',m:[],hl:['MC','GT']},
   {t:'Entra la procesión',d:'Entran todos seguidos y avanzan cuadrando el templo: Occidente, Norte, Oriente y Sur. Cada uno deja la fila al llegar a su lugar.',
@@ -64,7 +64,7 @@ const RECORRIDOS = [
   {t:'El Guarda Templo anuncia',d:'El aviso pasa del Guarda Templo al Primer Vigilante, y de este al Venerable Maestro.',m:[],link:['GT','1V','VM'],hl:['GT','1V','VM']},
   {t:'El Venerable Maestro autoriza',d:'Comprobada la identidad, da permiso. El Maestro de Ceremonias va a recibirlo.',m:[{who:'MC',to:[[-9.4,-1.2]],face:[0,1]}],hl:['VM','MC']},
   {t:'Entre columnas',d:'El hermano entra y se detiene entre columnas. Aquí hace la marcha y los saludos de su grado, según el ritual del taller.',m:[{who:'M3',to:[[-9,0]],face:[1,0]}],hl:['M3']},
-  {t:'Va a su lugar',d:'Con permiso para sentarse, el Maestro de Ceremonias lo conduce por Norte y Oriente hasta la columna del Sur.',m:[{who:'MC',to:[[3.4,3]]},{who:'M3',to:['home'],wait:.9}],hl:['M3']},
+  {t:'Va a su lugar',d:'Con permiso para sentarse, el Maestro de Ceremonias lo conduce por Norte y Oriente hasta la columna del Sur.',m:[{who:'MC',to:[[.6,3]]},{who:'M3',to:['home'],wait:.9}],hl:['M3']},
   {t:'Continúan los trabajos',d:'El Maestro de Ceremonias vuelve a su puesto.',m:[{who:'MC',to:['home']}]}]},
  {id:'pal',n:'Pedir la palabra',s:'De la columna a Oriente y de vuelta',steps:[
   {t:'El hermano la solicita',d:'Un Compañero de la columna del Sur pide la palabra a su Vigilante. No habla todavía.',m:[],link:['C2','2V'],hl:['C2','2V']},
