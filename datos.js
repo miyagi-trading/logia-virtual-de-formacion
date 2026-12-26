@@ -35,6 +35,7 @@ const GRADO = {
 };
 const APR=['A1','A2','A3','A4'], COM=['C1','C2'], MAE=['M1','M2','M3','M4'];
 const OFI=['EX','HO','TE','SE','OR','2V','1V'];
+// Quien se detiene entre columnas mira siempre a Oriente (lo aplica app.js).
 // flow: camina en fila, sin pausas. grupos: rótulos según quién cruza la puerta.
 // m: movimientos [quién, destinos...]. Destino: [x,z], 'home' (su lugar) o el id de un oficial.
 const fila=(ids,to)=>ids.map((id,i)=>({who:id,to:[to],wait:i*.75}));
@@ -62,7 +63,7 @@ const RECORRIDOS = [
  {id:'tar',n:'Un hermano llega tarde',s:'Llamada, permiso y entrada',out:['M3'],steps:[
   {t:'Llama a la puerta',d:'El hermano llama y espera fuera. No entra por su cuenta.',m:[{who:'M3',to:[[-14.2,0]]}],hl:['M3']},
   {t:'El Guarda Templo anuncia',d:'El aviso pasa del Guarda Templo al Primer Vigilante, y de este al Venerable Maestro.',m:[],link:['GT','1V','VM'],hl:['GT','1V','VM']},
-  {t:'El Venerable Maestro autoriza',d:'Comprobada la identidad, da permiso. El Maestro de Ceremonias va a recibirlo.',m:[{who:'MC',to:[[-9.4,-1.2]],face:[0,1]}],hl:['VM','MC']},
+  {t:'El Venerable Maestro autoriza',d:'Comprobada la identidad, da permiso. El Maestro de Ceremonias va a recibirlo y espera entre columnas, mirando a Oriente.',m:[{who:'MC',to:[[-9.4,-1.2]]}],hl:['VM','MC']},
   {t:'Entre columnas',d:'El hermano entra y se detiene entre columnas. Aquí hace la marcha y los saludos de su grado, según el ritual del taller.',m:[{who:'M3',to:[[-9,0]],face:[1,0]}],hl:['M3']},
   {t:'Va a su lugar',d:'Con permiso para sentarse, el Maestro de Ceremonias lo conduce por Norte y Oriente hasta la columna del Sur.',m:[{who:'MC',to:[[.6,3]]},{who:'M3',to:['home'],wait:.9}],hl:['M3']},
   {t:'Continúan los trabajos',d:'El Maestro de Ceremonias vuelve a su puesto.',m:[{who:'MC',to:['home']}]}]},
@@ -75,7 +76,7 @@ const RECORRIDOS = [
  {id:'sac',n:'Saco de proposiciones',s:'Lo circula el Maestro de Ceremonias',steps:colecta('MC','saco de proposiciones','Entrega el saco al Venerable Maestro para que revise su contenido, y vuelve a su lugar.')},
  {id:'tro',n:'Tronco de beneficencia',s:'Lo circula el Hospitalario',steps:colecta('HO','tronco','Presenta el tronco en Oriente y vuelve a su lugar. El importe se cuenta y se anota en el acta.')},
  {id:'sal',n:'Salida del templo',s:'El orden inverso a la entrada',steps:[
-  {t:'Se abre la puerta',d:'Cerrados los trabajos, el Maestro de Ceremonias se sitúa entre columnas.',m:[{who:'MC',to:[[-9.4,-1.4]],face:[0,1]}],hl:['MC','GT']},
+  {t:'Se abre la puerta',d:'Cerrados los trabajos, el Maestro de Ceremonias se sitúa entre columnas.',m:[{who:'MC',to:[[-9.4,-1.4]]}],hl:['MC','GT']},
   {t:'Sale el Venerable Maestro',d:'Baja de Oriente por el Sur y sale primero.',m:[{who:'VM',to:['out']}],hl:['VM']},
   {t:'Salen los oficiales',d:'Los Vigilantes van delante de los demás oficiales.',m:fila([...OFI].reverse(),'out'),hl:OFI},
   {t:'Salen los Maestros',d:'Dejan las columnas siguiendo el sentido de la marcha.',m:fila([...MAE].reverse(),'out'),hl:MAE},

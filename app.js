@@ -132,13 +132,14 @@ const outAt=i=>[-14.4-(i%6)*.9,-2.6+Math.floor(i/6)*1.6+(i%2)*.2];
 // fila en pasos perdidos: serpentina con separación constante; el puesto 0 está junto a la puerta
 const COLA=Array.from({length:24},(_,i)=>{const f=Math.floor(i/6),c=i%6;return[-14.2-(f%2?5-c:c)*1.1,f*1.1]});
 const exits=Object.fromEntries([...OFICIOS,...COLUMNAS].map((o,i)=>[o.id,outAt(i)]));
+const entreColumnas=p=>p[0]<-8&&p[0]>-10.5&&Math.abs(p[1])<1.7;
 function plan(id,from,tos){let cur=from;const path=[];
  tos.forEach(to=>{const isHome=to=='home';let b=isHome?home(id):to=='out'?exits[id]:typeof to=='string'?(to==id?home(id):front(to)):to;
   if(near(cur,home(id))&&!near(b,cur)){const a=aside(id,b).reverse();a.forEach(q=>path.push({p:q}));if(a.length)cur=a[1]}
   if(isHome){const via=aside(id,cur);const goal=via[0]||b;route(cur,goal).forEach(q=>path.push({p:q}));via.slice(1).forEach(q=>path.push({p:q}));path.push({p:b});}
   else route(cur,b).forEach(q=>path.push({p:q}));
   const l=path[path.length-1];if(l){l.stop=.8;if(isHome)l.face=facing(b);else if(typeof to=='string'&&to!='out'){const f=facing(home(to));l.face=[-f[0],-f[1]]}
-   else if(Array.isArray(to)&&Math.abs(to[1])==4.4)l.face=[0,Math.sign(to[1])]}
+   else if(entreColumnas(b))l.face=[1,0];else if(Array.isArray(to)&&Math.abs(to[1])==4.4)l.face=[0,Math.sign(to[1])]}
   cur=b});return path}
 
 // ---------- reproducción ----------
@@ -183,7 +184,7 @@ function practice(){const[x,z]=pos(you);
  if(Math.abs(x-6.55)<.55&&Math.abs(z)<.75)return fault('Ahí está el ara. Pasa por delante, del lado de Occidente.');
  if(x>6.6||x<-8)ang=null;
  else{const a=Math.atan2(z,x);if(ang==null){ang=a;best=0}else{let d=a-ang;d=Math.atan2(Math.sin(d),Math.cos(d));best=Math.min(0,best+d);if(d>0)best=Math.min(0,best);ang=a;if(best<-.5)return fault('Sentido contrario. Se circula de Occidente a Norte, Oriente y Sur.')}}
- if(near([x,z],target(),.65)){safe=target();ang=null;you.path=[];cp++;
+ if(near([x,z],target(),.65)){safe=target();ang=null;you.path=[];if(mis.c[cp]=='W')you.look=[1,0];cp++;
   if(cp>=mis.c.length){ringMark.visible=false;say(faults?`Llegaste. Correcciones: ${faults}.`:'Recorrido correcto, sin ninguna falta.')}
   else{mark();say(mis.c[cp]=='W'?'Bien. Ahora vuelve entre columnas.':'Bien. Sigue hasta '+people[mis.c[cp]].o.n+'.')}render()}}
 
