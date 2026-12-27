@@ -152,7 +152,7 @@ function plan(id,from,tos){let cur=from;const path=[];
 let speed=1,playing=false,les=null,step=0,idle=0,sel=null,tab='ce',moving=null;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function reset(outs=[],cola){for(const id in people){if(id=='YO'||id=='CA')continue;const P=people[id],i=outs.indexOf(id);if(i>=0)put(P,cola?COLA[i]:outAt(i),cola&&i?[COLA[i-1][0]-COLA[i][0],COLA[i-1][1]-COLA[i][1]]:[1,0]);else put(P,home(id),facing(home(id)));P.halo.visible=false;P.bag.visible=false}
- linkG.clear();guide.visible=false;ringMark.visible=false;you.g.visible=cand.g.visible=false;cand.halo.visible=false;cand.path=[]}
+ linkG.clear();guide.visible=false;ringMark.visible=false;you.g.visible=cand.g.visible=false;cand.halo.visible=false;cand.path=[];calla()}
 function link(ids,suma){if(!suma)linkG.clear();if(!ids)return;const p=ids.map(i=>people[i].g.position);
  for(let i=0;i<p.length-1;i++){const a=p[i].clone().setY(p[i].y+2),b=p[i+1].clone().setY(p[i+1].y+2),m=a.clone().lerp(b,.5);m.y+=1+a.distanceTo(b)*.12;
   const c=new T.QuadraticBezierCurve3(a,m,b);const t=new T.Mesh(new T.TubeGeometry(c,40,.045,6),glow('#ffd668'));const s=new T.Mesh(new T.SphereGeometry(.16,12,10),glow('#fff'));s.userData={c,i,n:p.length-1};linkG.add(t,s)}}
@@ -164,7 +164,8 @@ function anuncia(){const g=les.steps[step].grupos;if(!g)return;let k=0;g.forEach
 function goStep(n){step=n;idle=0;grupo=-1;reset(les.out,les.fila);for(const i in les.ini)put(people[i],...les.ini[i]);guide.visible=!!les.ring;
  for(let i=0;i<n;i++)les.steps[i].m.forEach(m=>{const P=people[m.who],pa=trayecto(m),l=pa[pa.length-1];if(l)put(P,l.p,m.face||l.face)});
  const st=les.steps[n];st.m.forEach(m=>{const P=people[m.who];P.path=trayecto(m);P.wait=m.wait||0;P.end=m.face});
- (st.hl||st.m.map(m=>m.who)).forEach(i=>people[i].halo.visible=true);if(st.bag)people[st.bag].bag.visible=true;link(st.link);render()}
+ (st.hl||st.m.map(m=>m.who)).forEach(i=>people[i].halo.visible=true);if(st.bag)people[st.bag].bag.visible=true;link(st.link);
+ if(st.dice){const l=st.dice.map(frase),f=()=>habla(l,x=>{if(!st.link)apunta(x);people[x.v].halo.visible=true});if(st.tras)espera=f;else f()}render()}
 function openLes(id){les=RECORRIDOS.find(l=>l.id==id);sel=null;playing=!calm;view('iso');if(les.fila){cen.x=-3.6;dist*=1.12}goStep(0)}
 function walk(P,dt){
  if(P.wait>0){P.wait-=dt;P.walk*=.8}
@@ -198,7 +199,9 @@ function irA(n){ri=n;idle=0;visto=false;const it=rcap.items[n],{ini,fin}=rest[n]
  if(it.v){const a=it.v=='TODOS'?Object.keys(people).filter(i=>i!='YO'&&i!='CA'):[it.v];a.forEach(i=>people[i].halo.visible=true);
   if(it.v!='TODOS'&&it.t){const d=destinatario(it).filter(i=>i!=it.v);d.forEach(i=>people[i].halo.visible=true);linkG.clear();d.forEach(i=>link([it.v,i],1))}}
  else mm.forEach(m=>people[m.who].halo.visible=true);
+ globoRitual();
  render()}
+const globoRitual=()=>{const it=rcap.items[ri];habla([it.a?{t:it.a.replace(/^\((.*)\)$/,'$1')}:{v:it.v,t:tapa(it)&&!visto?'Te toca a ti…':((it.g?'¡Toc! '.repeat(it.g):'')+(it.t||'')).trim()}])};
 const quien=v=>v=='TODOS'?'Todos':people[v].o.n, golpe=g=>g?'<span aria-label="'+g+(g>1?' golpes':' golpe')+' de mallete">'+'● '.repeat(g)+'</span>':'';
 const tapa=it=>rol&&it.v==rol&&it.t;
 function verRitual(){
@@ -217,8 +220,36 @@ function verRitual(){
 async function abrePDF(f){if(!f)return;try{const r=await leePDF(f,(n,t)=>toast.textContent=`Leyendo página ${n} de ${t}…`);
   if(!r.length)return say('No encontré diálogos en ese PDF. Usa la versión digital del Ritual del Aprendiz.',1);
   rit=r;let ok=1;try{localStorage.setItem('logia-ritual-v1',JSON.stringify(r))}catch(e){ok=0}
-  if(tab=='ri')abreCap(0);say(ok?'Ritual cargado. Queda guardado solo en este dispositivo.':'Ritual cargado. Este navegador no permite guardarlo: tendrás que abrirlo cada vez.')}
+  if(tab=='ri')abreCap(0);else if(les)goStep(0);say(ok?'Ritual cargado. Queda guardado solo en este dispositivo.':'Ritual cargado. Este navegador no permite guardarlo: tendrás que abrirlo cada vez.')}
  catch(e){say(e.message=='red'?'No se pudo cargar el lector de PDF. Revisa la conexión e inténtalo de nuevo.':'No se pudo leer ese archivo. Comprueba que sea el PDF del ritual.',1)}}
+
+// ---------- globos de diálogo ----------
+const gl=$('#globo'),[glN,glT,glI]=gl.children;let cola=[],ci=0,ct=0,dur=0,espera=null;
+const trozos=t=>{const max=stage.clientWidth<500?105:170,out=[];let a='';
+ for(const f of t.replace(/\n/g,' ').replace(/([.;:?!…]) (?=[A-ZÁÉÍÓÚ¿¡“])/g,'$1\n').split('\n')){
+  if(a&&(a+' '+f).length>max){out.push(a);a=''}
+  for(const w of f.split(' ')){if(a&&(a+' '+w).length>max){out.push(a+' …');a=''}a+=(a?' ':'')+w}}
+ if(a)out.push(a);return out};
+function habla(l,alCambiar){cola=l.flatMap(x=>trozos(x.t).map((t,i)=>({v:x.v,t,x,ini:!i})));cola.alCambiar=alCambiar;ci=-1;sigueGlobo()}
+function sigueGlobo(){ci++;ct=0;const c=cola[ci];gl.hidden=!c;if(!c)return;
+ gl.className=c.v?'':'nar';glN.textContent=c.v?quien(c.v):'';
+ glT.replaceChildren(...c.t.split(' ').flatMap(w=>{const s=document.createElement('span');s.textContent=w;return[s,' ']}));dur=1.3+c.t.length*.058;
+ if(c.ini)cola.alCambiar?.(c.x)}
+const calla=()=>{cola=[];ci=0;espera=null;gl.hidden=true};
+const hablando=()=>!!espera||ci<cola.length-1||(cola.length>0&&ct<dur);
+function animaGlobo(dt){if(espera&&!busy()){const l=espera;espera=null;l()}
+ const c=cola[ci];if(!c)return;ct+=dt*Math.sqrt(speed);
+ const n=calm?1e3:Math.ceil(ct/(dur*.55)*glT.children.length);for(let i=0;i<glT.children.length;i++)if(i<n)glT.children[i].className='v';
+ if(ct>=dur&&ci<cola.length-1)return sigueGlobo();
+ const w=stage.clientWidth,h=stage.clientHeight,bw=gl.offsetWidth,bh=gl.offsetHeight,P=people[c.v];
+ if(!P){gl.style.transform=`translate(${(w-bw)/2}px,10px)`;glI.style.display='none';return}
+ const q=P.g.position.clone(),pie=q.clone().project(cam),cab=q.setY(q.y+2.6).project(cam),x=(cab.x+1)/2*w,yc=(1-cab.y)/2*h-8,yp=(1-pie.y)/2*h+6;
+ const bx=Math.max(10,Math.min(w-bw-10,x-bw/2)),arriba=yc-bh-14>8,by=arriba?yc-bh-14:Math.min(yp+14,h-bh-64),dentro=x>14&&x<w-14&&(arriba?yc<h:by>yp);
+ gl.style.transform=`translate(${bx}px,${Math.max(8,Math.min(by,h-bh-60))}px)`;
+ glI.style.display=dentro?'':'none';glI.style.left=Math.max(24,Math.min(bw-24,x-bx))+'px';glI.style.top=(arriba?bh:0)+'px'}
+// frase exacta del PDF del hermano, si lo abrió; si no, el resumen de esta página
+function frase([v,t,parte,re]){const i=re&&rit?.[0].items.find(i=>i.sec==parte&&i.v==v&&re.test(i.t));return{v,t:i?i.t:t}}
+function apunta(x){if(!x.v||x.v=='TODOS')return;linkG.clear();destinatario(x).forEach(i=>{if(people[i])link([x.v,i],1)})}
 
 // ---------- práctica ----------
 let mis=null,cp=0,faults=0,safe=[-9,0],ang=null,best=0;
@@ -253,6 +284,7 @@ function render(){
   if(les){const s=les.steps[step];h=`<div class="now"><h2>${esc(les.n)}</h2><strong>${esc(s.t)}</strong><p>${esc(s.d)}</p>${s.grupos?`<strong id="live">${grupo<0?'':'Entra: '+esc(s.grupos[grupo][0])}</strong>`:''}</div>
    <div class="row g"><button data-a="prev" ${step?'':'disabled'}>Anterior</button><button class="p" data-a="play">${playing?'Pausa':'Reproducir'}</button><button data-a="next" ${step<les.steps.length-1?'':'disabled'}>Siguiente</button></div>
    <div class="row"><button data-a="speed">Velocidad ${speed}×</button><button data-a="all">Otros recorridos</button></div>
+   ${les.steps.some(q=>q.dice?.some(x=>x[3]))?(rit?'<p class="mut">Los globos muestran las palabras exactas de tu PDF.</p>':'<div class="now"><p>Los globos muestran un resumen. Abre tu PDF y dirán las palabras exactas del ritual.</p><label class="file" style="color:var(--on)">Abrir mi PDF del ritual<input type="file" id="pdf" accept="application/pdf,.pdf"></label></div>'):''}
    <ol>${les.steps.map((q,i)=>`<li><button data-step="${i}" class="${i==step?'on':''}">${esc(q.t)}</button></li>`).join('')}</ol>`}
   else h=`<div class="list">${RECORRIDOS.map(l=>`<button data-les="${l.id}"><span>${esc(l.n)}<small>${esc(l.s)}</small></span></button>`).join('')}</div><p class="mut">Los signos, palabras y marchas de cada grado no se muestran: se enseñan con el ritual del taller.</p>`}
  if(tab=='ri')h=verRitual();
@@ -270,14 +302,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(a=='move'){moving=sel;view('top');say('Toca el piso donde se sienta '+people[sel].o.n+'.');render()}
  if(a=='undo'){delete saved.pos?.[sel];delete saved.txt?.[sel];save();placeDesk(people[sel]);const s=sel;reset();pick(s)}
  if(a=='play'){if(!playing&&step==les.steps.length-1&&!busy()){playing=true;goStep(0)}else{playing=!playing;render()}}
- if(a=='rprev'||a=='rnext'){body.scrollTop=0;irA(ri+(a=='rnext'?1:-1))}if(a=='rplay'){playing=!playing;render()}if(a=='ver'){visto=true;render()}
+ if(a=='rprev'||a=='rnext'){body.scrollTop=0;irA(ri+(a=='rnext'?1:-1))}if(a=='rplay'){playing=!playing;render()}if(a=='ver'){visto=true;globoRitual();render()}
  if(a=='quitar'){try{localStorage.removeItem('logia-ritual-v1')}catch(e){}rit=rcap=null;playing=false;reset();body.scrollTop=0;render();say('Ritual quitado de este dispositivo.')}
  if(a=='prev')goStep(step-1);if(a=='next')goStep(step+1);
  if(a=='speed'){speed={1:2,2:4,4:1}[speed];render()}
  if(a=='all'){les=null;playing=false;reset();body.scrollTop=0;render()}
  if(a=='guide'){guide.visible=!guide.visible;render()}if(a=='again')startMis(MISIONES.indexOf(mis))});
 body.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
- if(id=='pdf')abrePDF(e.target.files[0]);if(id=='rol'){rol=v;visto=false;render()}if(id=='parte'){const[c,k]=v.split('-').map(Number);playing=false;if(rit[c]!=rcap)abreCap(c,k);else irA(k)}
+ if(id=='pdf')abrePDF(e.target.files[0]);if(id=='rol'){rol=v;visto=false;globoRitual();render()}if(id=='parte'){const[c,k]=v.split('-').map(Number);playing=false;if(rit[c]!=rcap)abreCap(c,k);else irA(k)}
  if(e.target.id=='fun'){(saved.txt??={})[sel]=e.target.value;save();render()}});
 const busy=()=>Object.values(people).some(P=>P.path.length||P.wait>0);
 
@@ -311,12 +343,12 @@ const labs=$('#labels');const L=[];
 [['Oriente',V(12.8,6.5,0)],['Occidente',V(-13,2.2,-5)],['Columna del Norte',V(0,3.4,-6.9)],['Columna del Sur',V(-5,2.6,6.9)]].forEach(([t,p])=>{const e=document.createElement('span');e.textContent=t;labs.append(e);L.push({e,p:()=>p})});
 [...OFICIOS,you.o,cand.o].forEach(o=>{const q=o.id=='YO'||o.id=='CA',e=document.createElement(q?'span':'button');e.textContent=o.id=='YO'?'Tú':q?o.n:o.id;if(!q){e.dataset.of=o.id;e.setAttribute('aria-label',o.n)}labs.append(e);const P=people[o.id];L.push({e,P,p:()=>P.g.position.clone().setY(P.g.position.y+2.3)})});
 const cp3=V(0,0,0),lk=V(0,0,0);let last=performance.now(),first=1,time=0;
-function frame(now){requestAnimationFrame(frame);const real=Math.min(.05,(now-last)/1000);last=now;time+=real;
+function frame(now){requestAnimationFrame(frame);const reloj=Math.min(.5,(now-last)/1000),real=Math.min(.05,reloj);last=now;time+=real;
  if(les){if(playing){let dt=real*speed;while(dt>0){const q=Math.min(dt,.05);for(const i in people)walk(people[i],q);dt-=q}
    anuncia();
-   if(!busy()){idle+=real;const need=2.2+les.steps[step].d.length*.035/Math.sqrt(speed);if(idle>need){if(step<les.steps.length-1)goStep(step+1);else{playing=false;render()}}}}}
+   if(!busy()&&!hablando()){idle+=real;const need=les.steps[step].dice?.8:2.2+les.steps[step].d.length*.035/Math.sqrt(speed);if(idle>need){if(step<les.steps.length-1)goStep(step+1);else{playing=false;render()}}}}}
  else if(rcap){let dt=real*speed;while(dt>0){const q=Math.min(dt,.05);for(const i in people)walk(people[i],q);dt-=q}
-   if(playing&&!busy()){idle+=real;const it=rcap.items[ri];if(!(tapa(it)&&!visto)&&idle>1.4+(it.t||it.a||'').length*.055/Math.sqrt(speed)){if(ri<rcap.items.length-1){body.scrollTop=0;irA(ri+1)}else{playing=false;render()}}}}
+   if(playing&&!busy()&&!hablando()){idle+=real;const it=rcap.items[ri];if(!(tapa(it)&&!visto)&&idle>.5){if(ri<rcap.items.length-1){body.scrollTop=0;irA(ri+1)}else{playing=false;render()}}}}
  else if(mis){walk(you,real*1.3);if(cp<mis.c.length)practice()}
  door.rotation.y+=((Object.values(people).some(P=>P.g.position.x<-11.9&&P.g.position.x>-15.5&&Math.abs(P.g.position.z)<1.2&&(P.path.length||P.walk>.1))?1.45:0)-door.rotation.y)*.12;
  linkG.children.forEach(s=>{const u=s.userData;if(u.c){const t=(time*.55)%u.n-u.i;s.visible=t>=0&&t<1;if(s.visible)s.position.copy(u.c.getPoint(t))}});
@@ -324,7 +356,7 @@ function frame(now){requestAnimationFrame(frame);const real=Math.min(.05,(now-la
  const e=first||calm?1:Math.min(1,real*6);
  if(want){cp3.copy(want.p);cam.position.lerp(cp3,e);lk.set(cam.position.x+Math.sin(yaw)*Math.cos(pitch),cam.position.y+Math.sin(pitch),cam.position.z+Math.cos(yaw)*Math.cos(pitch))}
  else{cp3.set(cen.x+Math.cos(az)*Math.cos(el)*dist,cen.y+Math.sin(el)*dist,cen.z+Math.sin(az)*Math.cos(el)*dist);cam.position.lerp(cp3,e);lk.lerp(cen,want?1:e)}
- cam.lookAt(lk);cam.fov=want?62:38;cam.updateProjectionMatrix();if(want&&sel)people[sel].g.visible=false;else for(const i in people)if(i!='YO'&&i!='CA')people[i].g.visible=true;
+ cam.lookAt(lk);cam.fov=want?62:38;cam.updateProjectionMatrix();cam.updateMatrixWorld();animaGlobo(reloj);if(want&&sel)people[sel].g.visible=false;else for(const i in people)if(i!='YO'&&i!='CA')people[i].g.visible=true;
  const c=cam.position;walls.N.visible=c.z>-7;walls.S.visible=c.z<7;walls.E.visible=c.x<13;walls.W.visible=door.visible=c.x>-13;
  R.render(S,cam);
  const w=stage.clientWidth,h=stage.clientHeight;
