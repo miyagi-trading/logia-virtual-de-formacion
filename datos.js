@@ -41,26 +41,19 @@ const OFI=['EX','HO','TE','SE','OR','2V','1V'];
 const fila=(ids,to)=>ids.map((id,i)=>({who:id,to:[to],wait:i*.75}));
 // dice: [quién, texto de esta página, parte del ritual, patrón]. Si el hermano abrió su PDF, se muestra en su lugar
 // la frase de esa parte que dice esa persona y cumple el patrón. tras: habla al terminar el movimiento.
-// Con ceremonia: las tres luces, maestros con oficio, maestros sin oficio, compañeros y aprendices.
-// Sin ceremonia: las cinco luces y después cada columna completa. Siempre en el sentido de la marcha.
-const CEREMONIA=who=>[['VM','1V','2V'],['OR','SE','EX','TE',[-10.55,1],'MC','HO'].filter(x=>x!=who),['M4','M3','M1','M2'],['C2','C1'],['A1','A2','A3','A4']];
-const SIN_CEREMONIA=[['VM'],['1V','2V'],['OR','SE'],[[3.1,4.4],[1.7,4.4],[-2.8,4.4],[-4.4,4.4]],[[-4.7,-4.4],[-3.6,-4.4],[-2.5,-4.4],[-1.4,-4.4],[1.6,-4.4],[3,-4.4]]];
-const vueltaSaco=(who,cer)=>(cer?CEREMONIA(who):SIN_CEREMONIA).flat(1);
-const colecta=(who,obj,fin,cierre,parte,resultado)=>cer=>{const n=who=='MC'?'Maestro de Ceremonias':'Hospitalario';return[
+// Orden del Ritual del Aprendiz: Venerable Maestro, Primer Vigilante, Segundo Vigilante, Orador, Secretario,
+// hermanos que están en Oriente, columna del Sur y columna del Norte. Se presenta a todos.
+const vueltas=who=>[['VM'],['1V','2V'],['OR','SE'],['EX','TE','M4','M3','C2','C1',[-10.55,1]],['A1','A2','A3','A4','M1','M2','HO','MC']].map(g=>g.filter(x=>x!=who));
+const vueltaSaco=who=>vueltas(who).flat(1);
+const colecta=(who,obj,fin,cierre,parte,resultado)=>{const n=who=='MC'?'Maestro de Ceremonias':'Hospitalario';return[
  {t:'Se anuncia',d:`El Venerable Maestro anuncia que va a circular el ${obj}. El ${n} se coloca entre columnas.`,m:[{who,to:[[-9,0]]}],bag:who,hl:['VM'],dice:[['VM',`Hermanos, vamos a hacer circular el ${obj}.`,parte,/va a circular/]]},
- {t:'Pide permiso',d:`El Primer Vigilante avisa que el ${n} está listo, y el Venerable Maestro autoriza.`,m:[],bag:who,hl:['1V','VM'],dice:[['1V',`Venerable Maestro, el ${n} está entre columnas, listo para comenzar.`,parte,/dispuesto/],['VM','Que comience (con o sin ceremonia).',parte,/^Que (pase a circ|lo cumpla)/]]},
- ...(cer?[
-  ['Las tres luces','Primero el Venerable Maestro, después el Primer Vigilante y después el Segundo Vigilante.',['VM','1V','2V']],
-  ['Maestros con oficio','Sigue con los demás oficiales: Orador, Secretario y los que se sientan en las columnas y junto a la puerta.',['OR','SE','EX','TE','GT','MC','HO'].filter(x=>x!=who)],
-  ['Maestros sin oficio','Después, los Maestros que no tienen oficio, en ambas columnas.',MAE],
-  ['Compañeros','A continuación, los Compañeros.',COM],
-  ['Aprendices','Los Aprendices son los últimos.',APR]]
- :[['Venerable Maestro','Empieza por Oriente. Sube por el lado Norte y presenta primero al Venerable Maestro.',['VM']],
+ {t:'Pide permiso',d:`El Primer Vigilante avisa que el ${n} está listo, y el Venerable Maestro autoriza.`,m:[],bag:who,hl:['1V','VM'],dice:[['1V',`Venerable Maestro, el ${n} está entre columnas, listo para comenzar.`,parte,/dispuesto/],['VM','Que comience.',parte,/^Que (pase a circ|lo cumpla)/]]},
+ ...[['Venerable Maestro','Empieza por Oriente. Sube por el lado Norte y presenta primero al Venerable Maestro.',['VM']],
   ['Los dos Vigilantes','Sigue por el Sur hasta el Primer Vigilante, en Occidente. Después da la vuelta por Norte y Oriente hasta el Segundo Vigilante.',['1V','2V']],
-  ['Orador y Secretario','Para volver a Oriente no retrocede: pasa otra vez por Occidente y Norte. Presenta al Orador y al Secretario.',['OR','SE']],
-  ['Columna del Sur','Baja de Oriente y recorre la columna del Sur.',['M3','M4','C1','C2']],
-  ['Columna del Norte','Pasa por Occidente y recorre la columna del Norte.',[...APR,'M1','M2']]]
- ).map(([t,d,hl],i)=>({t,d,hl,m:[{who,to:(cer?CEREMONIA(who):SIN_CEREMONIA)[i]}],bag:who})),
+  ['Orador y Secretario','Para volver a Oriente no retrocede: pasa otra vez por Occidente y Norte. Presenta al Orador, al Secretario y a los demás hermanos que estén en Oriente.',['OR','SE']],
+  ['Columna del Sur','Baja de Oriente y recorre la columna del Sur, de Oriente a Occidente, hasta la puerta.',['EX','TE',...COM,'M3','M4','GT'].filter(x=>x!=who)],
+  ['Columna del Norte','Pasa por Occidente y recorre la columna del Norte.',[...APR,'M1','M2','HO','MC'].filter(x=>x!=who)]
+ ].map(([t,d,hl],i)=>({t,d,hl,m:[{who,to:vueltas(who)[i]}],bag:who})),
  {t:'Entre columnas',d:'Terminado el recorrido, vuelve entre columnas. El Primer Vigilante lo comunica y el Venerable Maestro da la orden.',m:[{who,to:[[-9,0]]}],bag:who,tras:1,dice:[['1V',`Venerable Maestro, el ${n} terminó el recorrido y espera entre columnas.`,parte,/(luego|después) de haber/],['VM',fin=='VM'?'Que lo traiga a Oriente.':'Que lo lleve a la mesa del Orador.',parte,/^Que pase a (Oriente|la mesa)/]]},
  {t:'Entrega',d:cierre,m:[{who,to:[fin]}],bag:who,hl:[fin],tras:1,dice:resultado.map(([v,t])=>[v,t,parte,/ha producido/])},
  {t:'Vuelve a su lugar',d:`El ${n} regresa a su puesto.`,m:[{who,to:['home']}]}]};
@@ -90,8 +83,8 @@ const RECORRIDOS = [
   {t:'Se concede',d:'La autorización vuelve por el mismo camino: Venerable Maestro, Vigilante y hermano.',m:[],link:['VM','2V','C2'],dice:[['VM','Hermano Segundo Vigilante, que hable.'],['2V','Hermano, tenés la palabra.']],hl:['VM','2V','C2']},
   {t:'El hermano habla',d:'De pie, se dirige al Venerable Maestro y no a otro hermano. Nadie lo interrumpe.',m:[],link:['C2','VM'],dice:[['C2','Venerable Maestro, queridos hermanos…']],hl:['C2']},
   {t:'Desde Oriente',d:'Quienes se sientan en Oriente piden la palabra directamente al Venerable Maestro.',m:[],link:['OR','VM'],dice:[['OR','Venerable Maestro, pido la palabra.'],['VM','Tenés la palabra, hermano Orador.']],hl:['OR','VM']}]},
- {id:'sac',n:'Saco de proposiciones',s:'Lo circula el Maestro de Ceremonias',pasos:colecta('MC','saco de proposiciones','VM','Entrega el saco al Venerable Maestro para que dé a conocer su contenido.','Orden del día',[['VM','Hermanos, este es el contenido del saco de proposiciones.']])},
- {id:'tro',n:'Saco de la Viuda',s:'Lo circula el Hospitalario',pasos:colecta('HO','saco de la Viuda','OR','Lo lleva a la mesa del Orador, donde se conoce el resultado.','Saco de la Viuda',[['OR','Venerable Maestro, este es el resultado del saco de la Viuda.'],['VM','Hermanos, lo reunido queda a cargo del Hospitalario.']])},
+ {id:'sac',n:'Saco de proposiciones',s:'Lo circula el Maestro de Ceremonias',steps:colecta('MC','saco de proposiciones','VM','Entrega el saco al Venerable Maestro para que dé a conocer su contenido.','Orden del día',[['VM','Hermanos, este es el contenido del saco de proposiciones.']])},
+ {id:'tro',n:'Saco de la Viuda',s:'Lo circula el Hospitalario',steps:colecta('HO','saco de la Viuda','OR','Lo lleva a la mesa del Orador, donde se conoce el resultado.','Saco de la Viuda',[['OR','Venerable Maestro, este es el resultado del saco de la Viuda.'],['VM','Hermanos, lo reunido queda a cargo del Hospitalario.']])},
  {id:'sal',n:'Salida del templo',s:'El orden inverso a la entrada',steps:[
   {t:'Se abre la puerta',d:'Cerrados los trabajos, el Maestro de Ceremonias se sitúa entre columnas.',m:[{who:'MC',to:[[-9.4,-1.4]]}],hl:['MC','GT']},
   {t:'Sale el Venerable Maestro',d:'Baja de Oriente por el Sur y sale primero.',m:[{who:'VM',to:['out']}],hl:['VM']},
