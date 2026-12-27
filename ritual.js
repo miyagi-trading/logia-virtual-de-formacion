@@ -52,8 +52,8 @@ function destinatario(i){const t=i.t.split('\n')[0];
  const f=t.slice(-42),b=donde(f).map(([id,p])=>[id,p+t.length-f.length]).filter(libre).pop();return b?[b[0]]:[]}
 
 // ---------- acotaciones convertidas en movimientos ----------
-const W=[-9,0], VUELTA_SACO=['VM','1V','2V','OR','SE',[3.1,4.4],[1.7,4.4],[-2.8,4.4],[-4.4,4.4],[-4.7,-4.4],[-3.6,-4.4],[-2.5,-4.4],[-1.4,-4.4],[1.6,-4.4],[3,-4.4],W];
-function movimientos(items){
+const W=[-9,0];
+function movimientos(items,cer){
  let espera=null,suj=null,seccion=null;const out=items.map(()=>[]);
  items.forEach((it,n)=>{const m=out[n];const mv=(who,to,o)=>m.push({who,to,...o});
   if(it.sec!=seccion){seccion=it.sec;espera=null;m.casa=1}
@@ -71,8 +71,8 @@ function movimientos(items){
    else if(/balaustrada/.test(s))con([[5.4,0]],[[5.4,-1.1]],[[5.4,1.1]],{face:[1,0]});
    else if(/Columna de las Promesas/.test(s)){mv('CA',[[5.7,0]],{face:[1,0],wait:.7});mv('EX',[[5.5,-1]],{face:[1,0]});mv('MC',[[5.5,1]],{face:[1,0]})}
    else if(/cabecera de la columna/i.test(s)){mv('CA',['home'],{wait:.7});act.forEach(w=>mv(w,['home']))}
-   else if(/\bcircula\b.*(Saco|lo hace)/.test(s)&&suj){mv(suj,VUELTA_SACO,{saco:1});espera=suj}
-   else if(/bolilla/.test(s)){mv('EX',VUELTA_SACO,{saco:1});espera=suj='EX'}
+   else if(/\bcircula\b.*(Saco|lo hace)/.test(s)&&suj){mv(suj,[...vueltaSaco(suj,cer),W],{saco:1});espera=suj}
+   else if(/bolilla/.test(s)){mv('EX',[...vueltaSaco('EX',cer),W],{saco:1});espera=suj='EX'}
    else if(/^\W*Sale\b|\bsalen? (del|directamente|el)\b|\bsaca al\b|se dirige a la Cámara|a las puertas del Templo, a las/.test(s)){
     if(ca)mv('CA',['out']);act.forEach(w=>mv(w,/comunica/.test(txt)?['out','home']:['out']))}
    else if(/Libro de Asistencia/.test(s)&&act.length)mv(act[0],['out','VM']);
