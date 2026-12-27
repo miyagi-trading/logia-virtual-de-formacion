@@ -49,6 +49,9 @@ const glow=c=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide});
   const im=new Image;im.onload=()=>{g.drawImage(im,32,46,320,320);t.map.needsUpdate=true};im.src=LOGO});
  const x=12.3,z=2.55;cyl(S,.22,.28,.12,'#5b3420',x,.66,z);cyl(S,.04,.04,3.3,'#e0b040',x,2.25,z,8);cyl(S,.03,.03,1.6,'#e0b040',x-.06,3.75,z,8).rotation.x=Math.PI/2;add(S,new T.SphereGeometry(.09,12,10),'#f0bb3a',x,3.95,z);
  const m=add(S,new T.PlaneGeometry(1.4,2.1),t,x-.1,2.68,z);m.rotation.y=-Math.PI/2;t.side=T.DoubleSide}
+// bandera argentina, a la derecha del trono
+{const t=tex(384,256,(g,w,h)=>{['#74acdf','#fff','#74acdf'].forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,i*h/3,w,h/3+1)});g.fillStyle=g.strokeStyle='#f6b40e';g.lineWidth=4;g.beginPath();g.arc(w/2,h/2,17,0,7);g.fill();for(let i=0;i<16;i++){const a=i*Math.PI/8;g.beginPath();g.moveTo(w/2+Math.cos(a)*20,h/2+Math.sin(a)*20);g.lineTo(w/2+Math.cos(a)*34,h/2+Math.sin(a)*34);g.stroke()}});
+ const x=12.3,z=-2.9;cyl(S,.22,.28,.12,'#5b3420',x,.66,z);cyl(S,.035,.035,3.5,'#e0b040',x,2.35,z,8);add(S,new T.SphereGeometry(.09,12,10),'#f0bb3a',x,4.1,z);t.side=T.DoubleSide;const m=add(S,new T.PlaneGeometry(1.5,1),t,x,3.45,z+.78);m.rotation.y=-Math.PI/2}
 // pavimento, cuadro de logia y tres pilares
 const pav=tex(704,480,(g,w,h)=>{const s=32;for(let y=0;y<h/s;y++)for(let x=0;x<w/s;x++){g.fillStyle=(x+y)%2?'#151217':'#f8f5ef';g.fillRect(x*s,y*s,s,s)}
  g.fillStyle='#5a1022';g.fillRect(96,96,w-192,h-192);g.strokeStyle='#e6b84c';g.lineWidth=5;g.strokeRect(108,108,w-216,h-216);
@@ -120,6 +123,9 @@ const home=id=>at(people[id].o);
 const front=id=>{const o=people[id].o,p=at(o),f=facing(p),d=o.big?2.25:o.desk?1.9:1.2;return[p[0]+f[0]*d,p[1]+f[1]*d]};
 function placeDesk(P){if(!P.desk)return;const p=at(P.o),f=facing(p);P.desk.position.set(p[0],floorY(p[0]),p[1]);P.desk.rotation.y=Math.atan2(f[0],f[1])}
 [...OFICIOS,...COLUMNAS].forEach(o=>{const P=person(o);furniture(P);placeDesk(P)});
+const cand=person({id:'CA',n:'Candidato',g:1,p:[.1,-5.7]});cand.g.visible=false;
+const venda=add(cand.g,new T.CylinderGeometry(.178,.178,.07,20),'#fff',0,1.78,0);
+const mandCA=cand.g.children.filter(m=>m.material===mand[1]||m.geometry?.type=='ShapeGeometry');
 const you=person({id:'YO',n:'Tú',g:3},1);you.g.visible=false;
 const pos=P=>[P.g.position.x,P.g.position.z];
 const put=(P,p,f)=>{P.g.position.set(p[0],floorY(p[0]),p[1]);if(f)P.g.rotation.y=Math.atan2(f[0],f[1]);P.path=[];P.wait=0;P.end=null};
@@ -131,7 +137,7 @@ const near=(a,b,d=.25)=>Math.hypot(a[0]-b[0],a[1]-b[1])<d;
 const outAt=i=>[-14.4-(i%6)*.9,-2.6+Math.floor(i/6)*1.6+(i%2)*.2];
 // fila en pasos perdidos: serpentina con separación constante; el puesto 0 está junto a la puerta
 const COLA=Array.from({length:24},(_,i)=>{const f=Math.floor(i/6),c=i%6;return[-14.2-(f%2?5-c:c)*1.1,f*1.1]});
-const exits=Object.fromEntries([...OFICIOS,...COLUMNAS].map((o,i)=>[o.id,outAt(i)]));
+const exits=Object.fromEntries([...OFICIOS,...COLUMNAS].map((o,i)=>[o.id,outAt(i)]));exits.CA=[-14.6,.9];
 const entreColumnas=p=>p[0]<-8&&p[0]>-10.5&&Math.abs(p[1])<1.7;
 function plan(id,from,tos){let cur=from;const path=[];
  tos.forEach(to=>{const isHome=to=='home';let b=isHome?home(id):to=='out'?exits[id]:typeof to=='string'?(to==id?home(id):front(to)):to;
@@ -145,9 +151,9 @@ function plan(id,from,tos){let cur=from;const path=[];
 // ---------- reproducción ----------
 let speed=1,playing=false,les=null,step=0,idle=0,sel=null,tab='ce',moving=null;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function reset(outs=[],cola){for(const id in people){if(id=='YO')continue;const P=people[id],i=outs.indexOf(id);if(i>=0)put(P,cola?COLA[i]:outAt(i),cola&&i?[COLA[i-1][0]-COLA[i][0],COLA[i-1][1]-COLA[i][1]]:[1,0]);else put(P,home(id),facing(home(id)));P.halo.visible=false;P.bag.visible=false}
- linkG.clear();guide.visible=false;ringMark.visible=false;you.g.visible=false}
-function link(ids){linkG.clear();if(!ids)return;const p=ids.map(i=>people[i].g.position);
+function reset(outs=[],cola){for(const id in people){if(id=='YO'||id=='CA')continue;const P=people[id],i=outs.indexOf(id);if(i>=0)put(P,cola?COLA[i]:outAt(i),cola&&i?[COLA[i-1][0]-COLA[i][0],COLA[i-1][1]-COLA[i][1]]:[1,0]);else put(P,home(id),facing(home(id)));P.halo.visible=false;P.bag.visible=false}
+ linkG.clear();guide.visible=false;ringMark.visible=false;you.g.visible=cand.g.visible=false;cand.halo.visible=false;cand.path=[]}
+function link(ids,suma){if(!suma)linkG.clear();if(!ids)return;const p=ids.map(i=>people[i].g.position);
  for(let i=0;i<p.length-1;i++){const a=p[i].clone().setY(p[i].y+2),b=p[i+1].clone().setY(p[i+1].y+2),m=a.clone().lerp(b,.5);m.y+=1+a.distanceTo(b)*.12;
   const c=new T.QuadraticBezierCurve3(a,m,b);const t=new T.Mesh(new T.TubeGeometry(c,40,.045,6),glow('#ffd668'));const s=new T.Mesh(new T.SphereGeometry(.16,12,10),glow('#fff'));s.userData={c,i,n:p.length-1};linkG.add(t,s)}}
 const trayecto=m=>{const from=pos(people[m.who]);if(!m.flow)return plan(m.who,from,m.to);
@@ -172,6 +178,47 @@ function walk(P,dt){
  const s=Math.sin(P.ph||0)*.55*P.walk;P.L.rotation.x=s;P.R.rotation.x=-s;
  if(P.bag.visible){P.AL.rotation.x=P.AR.rotation.x=-.85}else{P.AL.rotation.x=-s*.7;P.AR.rotation.x=P.o.staff||P.o.sword?0:s*.7}}
 function turn(P,f,dt){const a=Math.atan2(f[0],f[1]);let d=a-P.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));P.g.rotation.y+=d*Math.min(1,dt*9)}
+
+// ---------- ritual ----------
+let rit=null,rcap=null,ri=0,rmov=[],rest=[],rol='',visto=false;
+try{rit=JSON.parse(localStorage.getItem('logia-ritual-v1'))}catch(e){}
+const foto=()=>Object.fromEntries(Object.keys(people).filter(i=>i!='YO').map(i=>{const g=people[i].g;return[i,[g.position.x,g.position.z,g.rotation.y]]}));
+const repone=f=>{for(const i in f){const P=people[i];P.g.position.set(f[i][0],floorY(f[i][0]),f[i][1]);P.g.rotation.y=f[i][2];P.path=[];P.wait=0;P.look=P.end=null}};
+const senda=m=>{const P=people[m.who],u=P.path[P.path.length-1],p=plan(m.who,u?u.p:pos(P),m.to);return m.flow?p.map(q=>({...q,stop:0})):p};
+// movimientos de una línea; al empezar sección, cada oficial vuelve a su lugar
+function movs(n){const m=[...rmov[n]];if(rmov[n].casa)for(const i in people)if(i!='YO'&&i!='CA'&&!((i=='EX'||i=='MC')&&pos(cand)[0]>-10&&pos(cand)[0]<-8)&&!near(pos(people[i]),home(i))&&!m.some(x=>x.who==i))m.unshift({who:i,to:['home']});return m}
+function abreCap(c,n=0){rcap=rit[c];rmov=movimientos(rcap.items);reset();rest=[];put(cand,exits.CA,[1,0]);let est={ver:false,venda:true,mandil:false,saco:null},f=foto();
+ rcap.items.forEach((it,k)=>{const ini={f,...est},mm=movs(k);if(rmov[k].casa)est={...est,saco:null};
+  mm.forEach(m=>{const P=people[m.who],p=senda(m),l=p[p.length-1];if(l)put(P,l.p,m.face||l.face||facing(l.p));if(m.who=='CA')est={...est,ver:true};if(m.saco)est={...est,saco:m.who}});
+  if(rmov[k].venda===0)est={...est,venda:false};if(rmov[k].mandil)est={...est,mandil:true};if(mm.length)f=foto();rest.push({ini,fin:est})});
+ irA(n)}
+function irA(n){ri=n;idle=0;visto=false;const it=rcap.items[n],{ini,fin}=rest[n];reset();repone(ini.f);
+ cand.g.visible=fin.ver;venda.visible=fin.venda;mandCA.forEach(m=>m.visible=fin.mandil);if(fin.saco)people[fin.saco].bag.visible=true;
+ const mm=movs(n);mm.forEach(m=>{const P=people[m.who];P.path.push(...senda(m));P.wait=Math.max(P.wait,m.wait||0);P.end=m.face});
+ if(it.v){const a=it.v=='TODOS'?Object.keys(people).filter(i=>i!='YO'&&i!='CA'):[it.v];a.forEach(i=>people[i].halo.visible=true);
+  if(it.v!='TODOS'&&it.t){const d=destinatario(it).filter(i=>i!=it.v);d.forEach(i=>people[i].halo.visible=true);linkG.clear();d.forEach(i=>link([it.v,i],1))}}
+ else mm.forEach(m=>people[m.who].halo.visible=true);
+ render()}
+const quien=v=>v=='TODOS'?'Todos':people[v].o.n, golpe=g=>g?'<span aria-label="'+g+(g>1?' golpes':' golpe')+' de mallete">'+'● '.repeat(g)+'</span>':'';
+const tapa=it=>rol&&it.v==rol&&it.t;
+function verRitual(){
+ if(!rit)return`<h2>Diálogos del ritual</h2><p>Abre el PDF de tu Ritual del Aprendiz. El templo irá mostrando quién habla, a quién se dirige y qué movimientos hace.</p>
+  <label class="file" style="color:var(--on)">Abrir mi PDF del ritual<input type="file" id="pdf" accept="application/pdf,.pdf"></label>
+  <p class="mut">El archivo se lee en este dispositivo y no se envía a ningún sitio. El texto no está publicado en esta página: cada hermano usa su propio ejemplar.</p>`;
+ const it=rcap.items[ri],n=rcap.items.length;let sec=null,op='';
+ rit.forEach((c,ci)=>{sec=null;op+=`<optgroup label="${esc(c.n)}">`+c.items.map((x,k)=>x.sec==sec?'':(sec=x.sec,`<option value="${ci}-${k}" ${c==rcap&&x.sec==it.sec?'selected':''}>${esc(x.sec)}</option>`)).join('')+'</optgroup>'});
+ return`<label>Parte del ritual<select id="parte">${op}</select></label>
+ <div class="now">${it.v?`<strong>${esc(quien(it.v))} ${golpe(it.g)}</strong>${tapa(it)&&!visto?'<p>Te toca a ti. Di tu parte y compruébala.</p><button data-a="ver" class="p">Mostrar el texto</button>':`<p class="txt">${esc(it.t||(it.g>1?`Da ${it.g} golpes de mallete.`:'Da un golpe de mallete.'))}</p>`}`:`<p class="txt ac">${esc(it.a)}</p>`}</div>
+ <div class="row g"><button data-a="rprev" ${ri?'':'disabled'}>Anterior</button><button class="p" data-a="rplay">${playing?'Pausa':'Reproducir'}</button><button data-a="rnext" ${ri<n-1?'':'disabled'}>Siguiente</button></div>
+ <label>Estudiar mi parte<select id="rol"><option value="">Mostrar todos los textos</option>${OFICIOS.filter(o=>rcap.items.some(i=>i.v==o.id)).map(o=>`<option value="${o.id}" ${rol==o.id?'selected':''}>${esc(o.n)}: ocultar lo que dice</option>`).join('')}</select></label>
+ <button data-a="speed" style="align-self:start">Velocidad ${speed}×</button>
+ <ol class="guion">${rcap.items.map((x,k)=>x.sec!=it.sec?'':`<li><button data-ri="${k}" class="${k==ri?'on':''}">${x.v?`<b>${esc(quien(x.v))} ${golpe(x.g)}</b>${tapa(x)?'…':esc(x.t)}`:`<span class="ac mut">${esc(x.a)}</span>`}</button></li>`).join('')}</ol>
+ <button data-a="quitar">Quitar el ritual de este dispositivo</button>`}
+async function abrePDF(f){if(!f)return;try{const r=await leePDF(f,(n,t)=>toast.textContent=`Leyendo página ${n} de ${t}…`);
+  if(!r.length)return say('No encontré diálogos en ese PDF. Usa la versión digital del Ritual del Aprendiz.',1);
+  rit=r;let ok=1;try{localStorage.setItem('logia-ritual-v1',JSON.stringify(r))}catch(e){ok=0}
+  if(tab=='ri')abreCap(0);say(ok?'Ritual cargado. Queda guardado solo en este dispositivo.':'Ritual cargado. Este navegador no permite guardarlo: tendrás que abrirlo cada vez.')}
+ catch(e){say(e.message=='red'?'No se pudo cargar el lector de PDF. Revisa la conexión e inténtalo de nuevo.':'No se pudo leer ese archivo. Comprueba que sea el PDF del ritual.',1)}}
 
 // ---------- práctica ----------
 let mis=null,cp=0,faults=0,safe=[-9,0],ang=null,best=0;
@@ -208,12 +255,14 @@ function render(){
    <div class="row"><button data-a="speed">Velocidad ${speed}×</button><button data-a="all">Otros recorridos</button></div>
    <ol>${les.steps.map((q,i)=>`<li><button data-step="${i}" class="${i==step?'on':''}">${esc(q.t)}</button></li>`).join('')}</ol>`}
   else h=`<div class="list">${RECORRIDOS.map(l=>`<button data-les="${l.id}"><span>${esc(l.n)}<small>${esc(l.s)}</small></span></button>`).join('')}</div><p class="mut">Los signos, palabras y marchas de cada grado no se muestran: se enseñan con el ritual del taller.</p>`}
+ if(tab=='ri')h=verRitual();
  if(tab=='pr'){h=mis?`<div class="now"><h2>${esc(mis.n)}</h2><p>${esc(mis.d)}</p><p><strong>${cp<mis.c.length?'Próximo punto: '+esc(nm(mis.c[cp])):'Recorrido terminado'}</strong></p><p class="mut">Correcciones: ${faults}</p></div><div class="row"><button id="guia" data-a="guide" aria-pressed="${guide.visible}">${guide.visible?'Ocultar guía':'Mostrar guía'}</button><button data-a="again">Empezar de nuevo</button></div>`:'';
   h+=`<p>Toca el piso para caminar. No pises el pavimento y respeta el sentido Occidente, Norte, Oriente, Sur.</p><div class="list">${MISIONES.map((m,i)=>`<button data-mis="${i}"><span>${esc(m.n)}<small>${esc(m.d)}</small></span></button>`).join('')}</div>`}
  body.innerHTML=h;body.scrollTop=y}
-function pick(id){if(id=='YO')return;if(want)view('iso');if(tab!='of'){tab='of';les=null;mis=null;reset()}sel=id;moving=null;for(const i in people)people[i].halo.visible=i==id;body.scrollTop=0;render()}
+function pick(id){if(id=='YO'||id=='CA')return;if(want)view('iso');if(tab!='of'){tab='of';les=null;mis=null;rcap=null;reset()}sel=id;moving=null;for(const i in people)people[i].halo.visible=i==id;body.scrollTop=0;render()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.tab){tab=d.tab;sel=les=mis=moving=null;playing=false;say('');reset();view('iso');body.scrollTop=0;if(tab=='pr')startMis(0);else render()}
+ if(d.tab){tab=d.tab;sel=les=mis=moving=rcap=null;playing=false;say('');reset();view('iso');body.scrollTop=0;if(tab=='pr')startMis(0);else if(tab=='ri'&&rit)abreCap(0);else render()}
+ if(d.ri){body.scrollTop=0;irA(+d.ri)}
  if(d.of)pick(d.of);if(d.les){body.scrollTop=0;openLes(d.les)}if(d.step){body.scrollTop=0;goStep(+d.step)};if(d.mis){body.scrollTop=0;startMis(+d.mis)}if(d.cam)view(d.cam);
  const a=d.a;
  if(a=='back'){sel=moving=null;reset();view('iso');render()}
@@ -221,11 +270,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(a=='move'){moving=sel;view('top');say('Toca el piso donde se sienta '+people[sel].o.n+'.');render()}
  if(a=='undo'){delete saved.pos?.[sel];delete saved.txt?.[sel];save();placeDesk(people[sel]);const s=sel;reset();pick(s)}
  if(a=='play'){if(!playing&&step==les.steps.length-1&&!busy()){playing=true;goStep(0)}else{playing=!playing;render()}}
+ if(a=='rprev'||a=='rnext'){body.scrollTop=0;irA(ri+(a=='rnext'?1:-1))}if(a=='rplay'){playing=!playing;render()}if(a=='ver'){visto=true;render()}
+ if(a=='quitar'){try{localStorage.removeItem('logia-ritual-v1')}catch(e){}rit=rcap=null;playing=false;reset();body.scrollTop=0;render();say('Ritual quitado de este dispositivo.')}
  if(a=='prev')goStep(step-1);if(a=='next')goStep(step+1);
  if(a=='speed'){speed={1:2,2:4,4:1}[speed];render()}
  if(a=='all'){les=null;playing=false;reset();body.scrollTop=0;render()}
  if(a=='guide'){guide.visible=!guide.visible;render()}if(a=='again')startMis(MISIONES.indexOf(mis))});
-body.addEventListener('change',e=>{if(e.target.id=='fun'){(saved.txt??={})[sel]=e.target.value;save();render()}});
+body.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
+ if(id=='pdf')abrePDF(e.target.files[0]);if(id=='rol'){rol=v;visto=false;render()}if(id=='parte'){const[c,k]=v.split('-').map(Number);playing=false;if(rit[c]!=rcap)abreCap(c,k);else irA(k)}
+ if(e.target.id=='fun'){(saved.txt??={})[sel]=e.target.value;save();render()}});
 const busy=()=>Object.values(people).some(P=>P.path.length||P.wait>0);
 
 // ---------- cámara ----------
@@ -251,17 +304,19 @@ function tap(e){const r=cv.getBoundingClientRect();ray.setFromCamera(new T.Vecto
   if(!q||Math.abs(q.x)>13||Math.abs(q.z)>7)return;const p=[Math.max(-12.4,Math.min(12,q.x)),Math.max(-6,Math.min(6,q.z))];
   if(moving){(saved.pos??={})[moving]=p.map(n=>+n.toFixed(2));save();placeDesk(people[moving]);const s=moving;moving=null;reset();pick(s);say('Lugar guardado. Los recorridos ya lo usan.')}
   else{safe=pos(you);you.path=[{p}];ang=null}return}
- const h=ray.intersectObjects(Object.values(people).filter(P=>P.g.visible).map(P=>P.hit))[0];if(h&&!mis&&!les)pick(h.object.userData.id)}
+ const h=ray.intersectObjects(Object.values(people).filter(P=>P.g.visible).map(P=>P.hit))[0];if(h&&!mis&&!les&&!rcap)pick(h.object.userData.id)}
 
 // ---------- rótulos ----------
 const labs=$('#labels');const L=[];
 [['Oriente',V(12.8,6.5,0)],['Occidente',V(-13,2.2,-5)],['Columna del Norte',V(0,3.4,-6.9)],['Columna del Sur',V(-5,2.6,6.9)]].forEach(([t,p])=>{const e=document.createElement('span');e.textContent=t;labs.append(e);L.push({e,p:()=>p})});
-[...OFICIOS,you.o].forEach(o=>{const e=document.createElement(o.id=='YO'?'span':'button');e.textContent=o.id=='YO'?'Tú':o.id;if(o.id!='YO'){e.dataset.of=o.id;e.setAttribute('aria-label',o.n)}labs.append(e);const P=people[o.id];L.push({e,P,p:()=>P.g.position.clone().setY(P.g.position.y+2.3)})});
+[...OFICIOS,you.o,cand.o].forEach(o=>{const q=o.id=='YO'||o.id=='CA',e=document.createElement(q?'span':'button');e.textContent=o.id=='YO'?'Tú':q?o.n:o.id;if(!q){e.dataset.of=o.id;e.setAttribute('aria-label',o.n)}labs.append(e);const P=people[o.id];L.push({e,P,p:()=>P.g.position.clone().setY(P.g.position.y+2.3)})});
 const cp3=V(0,0,0),lk=V(0,0,0);let last=performance.now(),first=1,time=0;
 function frame(now){requestAnimationFrame(frame);const real=Math.min(.05,(now-last)/1000);last=now;time+=real;
  if(les){if(playing){let dt=real*speed;while(dt>0){const q=Math.min(dt,.05);for(const i in people)walk(people[i],q);dt-=q}
    anuncia();
    if(!busy()){idle+=real;const need=2.2+les.steps[step].d.length*.035/Math.sqrt(speed);if(idle>need){if(step<les.steps.length-1)goStep(step+1);else{playing=false;render()}}}}}
+ else if(rcap){let dt=real*speed;while(dt>0){const q=Math.min(dt,.05);for(const i in people)walk(people[i],q);dt-=q}
+   if(playing&&!busy()){idle+=real;const it=rcap.items[ri];if(!(tapa(it)&&!visto)&&idle>1.4+(it.t||it.a||'').length*.055/Math.sqrt(speed)){if(ri<rcap.items.length-1){body.scrollTop=0;irA(ri+1)}else{playing=false;render()}}}}
  else if(mis){walk(you,real*1.3);if(cp<mis.c.length)practice()}
  door.rotation.y+=((Object.values(people).some(P=>P.g.position.x<-11.9&&P.g.position.x>-15.5&&Math.abs(P.g.position.z)<1.2&&(P.path.length||P.walk>.1))?1.45:0)-door.rotation.y)*.12;
  linkG.children.forEach(s=>{const u=s.userData;if(u.c){const t=(time*.55)%u.n-u.i;s.visible=t>=0&&t<1;if(s.visible)s.position.copy(u.c.getPoint(t))}});
@@ -269,11 +324,11 @@ function frame(now){requestAnimationFrame(frame);const real=Math.min(.05,(now-la
  const e=first||calm?1:Math.min(1,real*6);
  if(want){cp3.copy(want.p);cam.position.lerp(cp3,e);lk.set(cam.position.x+Math.sin(yaw)*Math.cos(pitch),cam.position.y+Math.sin(pitch),cam.position.z+Math.cos(yaw)*Math.cos(pitch))}
  else{cp3.set(cen.x+Math.cos(az)*Math.cos(el)*dist,cen.y+Math.sin(el)*dist,cen.z+Math.sin(az)*Math.cos(el)*dist);cam.position.lerp(cp3,e);lk.lerp(cen,want?1:e)}
- cam.lookAt(lk);cam.fov=want?62:38;cam.updateProjectionMatrix();if(want&&sel)people[sel].g.visible=false;else for(const i in people)if(i!='YO')people[i].g.visible=true;
+ cam.lookAt(lk);cam.fov=want?62:38;cam.updateProjectionMatrix();if(want&&sel)people[sel].g.visible=false;else for(const i in people)if(i!='YO'&&i!='CA')people[i].g.visible=true;
  const c=cam.position;walls.N.visible=c.z>-7;walls.S.visible=c.z<7;walls.E.visible=c.x<13;walls.W.visible=door.visible=c.x>-13;
  R.render(S,cam);
  const w=stage.clientWidth,h=stage.clientHeight;
- L.forEach(l=>{const p=l.p().clone().project(cam),vis=p.z<1&&Math.abs(p.x)<1.05&&Math.abs(p.y)<1.05&&(!l.P||l.P.g.visible);l.e.style.display=vis?'':'none';if(vis){l.e.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*h}px) translate(-50%,-50%)`;if(l.P)l.e.className=l.P.halo.visible?'on':''}});
+ L.forEach(l=>{const p=l.p().clone().project(cam),vis=p.z<1&&Math.abs(p.x)<1.05&&Math.abs(p.y)<1.05&&(!l.P||l.P.g.visible);l.e.style.display=vis?'':'none';if(vis){l.e.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*h}px) translate(-50%,-50%)`;if(l.P&&l.e.localName=='button')l.e.className=l.P.halo.visible?'on':''}});
  first=0}
 toast.textContent='';reset();openLes('cir');requestAnimationFrame(frame);
 }

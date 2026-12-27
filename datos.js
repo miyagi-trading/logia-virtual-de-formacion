@@ -14,7 +14,7 @@ const OFICIOS = [
  {id:'TE',n:'Tesorero',p:[4.7,5.3],desk:1,lugar:'Columna del Sur, a continuación del Experto',
   f:['Cobra las cuotas y paga los gastos autorizados.','Lleva la contabilidad y rinde cuentas.']},
  {id:'HO',n:'Hospitalario',p:[4.7,-5.3],desk:1,lugar:'Columna del Norte, a continuación del Maestro de Ceremonias',
-  f:['Hace circular el tronco de beneficencia.','Visita y atiende a los hermanos enfermos o en dificultad.']},
+  f:['Hace circular el saco de la Viuda.','Visita y atiende a los hermanos enfermos o en dificultad.']},
  {id:'MC',n:'Maestro de Ceremonias',p:[6.45,-5.5],staff:1,lugar:'Lado Norte, entre Oriente y el Hospitalario',
   f:['Ordena las entradas y salidas.','Acompaña a quien se desplaza por el templo.','Hace circular el saco de proposiciones.']},
  {id:'EX',n:'Experto',p:[6.45,5.5],lugar:'Lado Sur, entre Oriente y el Tesorero',
@@ -39,14 +39,15 @@ const OFI=['EX','HO','TE','SE','OR','2V','1V'];
 // flow: camina en fila, sin pausas. grupos: rótulos según quién cruza la puerta.
 // m: movimientos [quién, destinos...]. Destino: [x,z], 'home' (su lugar) o el id de un oficial.
 const fila=(ids,to)=>ids.map((id,i)=>({who:id,to:[to],wait:i*.75}));
-const colecta=(who,obj,cierre)=>[
+const colecta=(who,obj,fin,cierre)=>[
  {t:'Preparación',d:`El ${who=='MC'?'Maestro de Ceremonias':'Hospitalario'} se coloca entre columnas con el ${obj} y espera la orden.`,m:[{who,to:[[-9,0]]}],bag:who},
  {t:'Venerable Maestro',d:'Empieza por Oriente. Sube por el lado Norte y presenta primero al Venerable Maestro.',m:[{who,to:['VM']}],bag:who,hl:['VM']},
  {t:'Los dos Vigilantes',d:'Sigue por el Sur hasta el Primer Vigilante, en Occidente. Después da la vuelta por Norte y Oriente hasta el Segundo Vigilante.',m:[{who,to:['1V','2V']}],bag:who,hl:['1V','2V']},
  {t:'Orador y Secretario',d:'Para volver a Oriente no retrocede: pasa otra vez por Occidente y Norte. Presenta al Orador y al Secretario.',m:[{who,to:['OR','SE']}],bag:who,hl:['OR','SE']},
  {t:'Columna del Sur',d:'Baja de Oriente y recorre la columna del Sur.',m:[{who,to:[[3.1,4.4],[1.7,4.4],[-2.8,4.4],[-4.4,4.4]]}],bag:who,hl:['M3','M4','C1','C2']},
  {t:'Columna del Norte',d:'Pasa por Occidente y recorre la columna del Norte.',m:[{who,to:[[-4.7,-4.4],[-3.6,-4.4],[-2.5,-4.4],[-1.4,-4.4],[1.6,-4.4],[3,-4.4]]}],bag:who,hl:[...APR,'M1','M2']},
- {t:'Entrega',d:cierre,m:[{who,to:['VM','home']}],bag:who,hl:['VM']}];
+ {t:'Entre columnas',d:'Terminado el recorrido, vuelve entre columnas y espera la orden.',m:[{who,to:[[-9,0]]}],bag:who},
+ {t:'Entrega',d:cierre,m:[{who,to:[fin,'home']}],bag:who,hl:[fin]}];
 const RECORRIDOS = [
  {id:'cir',n:'Circular por el templo',s:'El sentido de la marcha y el pavimento',ring:1,ini:{MC:[[-9,0],[1,0]]},steps:[
   {t:'Entre columnas',d:'El recorrido empieza en Occidente, entre las dos columnas y mirando a Oriente.',m:[],hl:['MC']},
@@ -73,8 +74,8 @@ const RECORRIDOS = [
   {t:'Se concede',d:'La autorización vuelve por el mismo camino: Venerable Maestro, Vigilante y hermano.',m:[],link:['VM','2V','C2'],hl:['VM','2V','C2']},
   {t:'El hermano habla',d:'De pie, se dirige al Venerable Maestro y no a otro hermano. Nadie lo interrumpe.',m:[],link:['C2','VM'],hl:['C2']},
   {t:'Desde Oriente',d:'Quienes se sientan en Oriente piden la palabra directamente al Venerable Maestro.',m:[],link:['OR','VM'],hl:['OR','VM']}]},
- {id:'sac',n:'Saco de proposiciones',s:'Lo circula el Maestro de Ceremonias',steps:colecta('MC','saco de proposiciones','Entrega el saco al Venerable Maestro para que revise su contenido, y vuelve a su lugar.')},
- {id:'tro',n:'Tronco de beneficencia',s:'Lo circula el Hospitalario',steps:colecta('HO','tronco','Presenta el tronco en Oriente y vuelve a su lugar. El importe se cuenta y se anota en el acta.')},
+ {id:'sac',n:'Saco de proposiciones',s:'Lo circula el Maestro de Ceremonias',steps:colecta('MC','saco de proposiciones','VM','Entrega el saco al Venerable Maestro para que revise su contenido, y vuelve a su lugar.')},
+ {id:'tro',n:'Saco de la Viuda',s:'Lo circula el Hospitalario',steps:colecta('HO','saco de la Viuda','OR','Lo lleva a la mesa del Orador, donde se cuenta, y vuelve a su lugar.')},
  {id:'sal',n:'Salida del templo',s:'El orden inverso a la entrada',steps:[
   {t:'Se abre la puerta',d:'Cerrados los trabajos, el Maestro de Ceremonias se sitúa entre columnas.',m:[{who:'MC',to:[[-9.4,-1.4]]}],hl:['MC','GT']},
   {t:'Sale el Venerable Maestro',d:'Baja de Oriente por el Sur y sale primero.',m:[{who:'VM',to:['out']}],hl:['VM']},
