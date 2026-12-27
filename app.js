@@ -149,6 +149,7 @@ function plan(id,from,tos){let cur=from;const path=[];
   cur=b});return path}
 
 // ---------- reproducción ----------
+let cer=saved.cer!==false;
 let speed=1,playing=false,les=null,step=0,idle=0,sel=null,tab='ce',moving=null;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function reset(outs=[],cola){for(const id in people){if(id=='YO'||id=='CA')continue;const P=people[id],i=outs.indexOf(id);if(i>=0)put(P,cola?COLA[i]:outAt(i),cola&&i?[COLA[i-1][0]-COLA[i][0],COLA[i-1][1]-COLA[i][1]]:[1,0]);else put(P,home(id),facing(home(id)));P.halo.visible=false;P.bag.visible=false}
@@ -166,7 +167,7 @@ function goStep(n){step=n;idle=0;grupo=-1;reset(les.out,les.fila);for(const i in
  const st=les.steps[n];st.m.forEach(m=>{const P=people[m.who];P.path=trayecto(m);P.wait=m.wait||0;P.end=m.face});
  (st.hl||st.m.map(m=>m.who)).forEach(i=>people[i].halo.visible=true);if(st.bag)people[st.bag].bag.visible=true;link(st.link);
  if(st.dice){const l=st.dice.map(frase),f=()=>habla(l,x=>{if(!st.link)apunta(x);people[x.v].halo.visible=true});if(st.tras)espera=f;else f()}render()}
-function openLes(id){les=RECORRIDOS.find(l=>l.id==id);sel=null;playing=!calm;view('iso');if(les.fila){cen.x=-3.6;dist*=1.12}goStep(0)}
+function openLes(id){const l=RECORRIDOS.find(l=>l.id==id);les=l.pasos?{...l,steps:l.pasos(cer)}:l;sel=null;playing=!calm;view('iso');if(les.fila){cen.x=-3.6;dist*=1.12}goStep(0)}
 function walk(P,dt){
  if(P.wait>0){P.wait-=dt;P.walk*=.8}
  else if(P.path.length){const n=P.path[0],[x,z]=pos(P),dx=n.p[0]-x,dz=n.p[1]-z,d=Math.hypot(dx,dz),v=2.3*dt;
@@ -188,7 +189,7 @@ const repone=f=>{for(const i in f){const P=people[i];P.g.position.set(f[i][0],fl
 const senda=m=>{const P=people[m.who],u=P.path[P.path.length-1],p=plan(m.who,u?u.p:pos(P),m.to);return m.flow?p.map(q=>({...q,stop:0})):p};
 // movimientos de una línea; al empezar sección, cada oficial vuelve a su lugar
 function movs(n){const m=[...rmov[n]];if(rmov[n].casa)for(const i in people)if(i!='YO'&&i!='CA'&&!((i=='EX'||i=='MC')&&pos(cand)[0]>-10&&pos(cand)[0]<-8)&&!near(pos(people[i]),home(i))&&!m.some(x=>x.who==i))m.unshift({who:i,to:['home']});return m}
-function abreCap(c,n=0){rcap=rit[c];rmov=movimientos(rcap.items);reset();rest=[];put(cand,exits.CA,[1,0]);let est={ver:false,venda:true,mandil:false,saco:null},f=foto();
+function abreCap(c,n=0){rcap=rit[c];rmov=movimientos(rcap.items,cer);reset();rest=[];put(cand,exits.CA,[1,0]);let est={ver:false,venda:true,mandil:false,saco:null},f=foto();
  rcap.items.forEach((it,k)=>{const ini={f,...est},mm=movs(k);if(rmov[k].casa)est={...est,saco:null};
   mm.forEach(m=>{const P=people[m.who],p=senda(m),l=p[p.length-1];if(l)put(P,l.p,m.face||l.face||facing(l.p));if(m.who=='CA')est={...est,ver:true};if(m.saco)est={...est,saco:m.who}});
   if(rmov[k].venda===0)est={...est,venda:false};if(rmov[k].mandil)est={...est,mandil:true};if(mm.length)f=foto();rest.push({ini,fin:est})});
@@ -201,7 +202,7 @@ function irA(n){ri=n;idle=0;visto=false;const it=rcap.items[n],{ini,fin}=rest[n]
  else mm.forEach(m=>people[m.who].halo.visible=true);
  globoRitual();
  render()}
-const globoRitual=()=>{const it=rcap.items[ri];habla([it.a?{t:it.a.replace(/^\((.*)\)$/,'$1')}:{v:it.v,t:tapa(it)&&!visto?'Te toca a ti…':((it.g?'¡Toc! '.repeat(it.g):'')+(it.t||'')).trim()}])};
+const globoRitual=()=>{const it=rcap.items[ri];habla([it.a?{t:it.a.replace(/^\((.*)\)$/,'$1')}:{v:it.v,t:tapa(it)&&!visto?'Te toca a ti…':((it.g?'¡Toc! '.repeat(it.g):'')+conSin(it.t||'')).trim()}])};
 const quien=v=>v=='TODOS'?'Todos':people[v].o.n, golpe=g=>g?'<span aria-label="'+g+(g>1?' golpes':' golpe')+' de mallete">'+'● '.repeat(g)+'</span>':'';
 const tapa=it=>rol&&it.v==rol&&it.t;
 function verRitual(){
@@ -213,6 +214,7 @@ function verRitual(){
  return`<label>Parte del ritual<select id="parte">${op}</select></label>
  <div class="now">${it.v?`<strong>${esc(quien(it.v))} ${golpe(it.g)}</strong>${tapa(it)&&!visto?'<p>Te toca a ti. Di tu parte y compruébala.</p><button data-a="ver" class="p">Mostrar el texto</button>':`<p class="txt">${esc(it.t||(it.g>1?`Da ${it.g} golpes de mallete.`:'Da un golpe de mallete.'))}</p>`}`:`<p class="txt ac">${esc(it.a)}</p>`}</div>
  <div class="row g"><button data-a="rprev" ${ri?'':'disabled'}>Anterior</button><button class="p" data-a="rplay">${playing?'Pausa':'Reproducir'}</button><button data-a="rnext" ${ri<n-1?'':'disabled'}>Siguiente</button></div>
+ ${rcap.items.some(x=>x.sec==it.sec&&/con o sin ceremonia/.test(x.t||x.a))?botonesCer():''}
  <label>Estudiar mi parte<select id="rol"><option value="">Mostrar todos los textos</option>${OFICIOS.filter(o=>rcap.items.some(i=>i.v==o.id)).map(o=>`<option value="${o.id}" ${rol==o.id?'selected':''}>${esc(o.n)}: ocultar lo que dice</option>`).join('')}</select></label>
  <button data-a="speed" style="align-self:start">Velocidad ${speed}×</button>
  <ol class="guion">${rcap.items.map((x,k)=>x.sec!=it.sec?'':`<li><button data-ri="${k}" class="${k==ri?'on':''}">${x.v?`<b>${esc(quien(x.v))} ${golpe(x.g)}</b>${tapa(x)?'…':esc(x.t)}`:`<span class="ac mut">${esc(x.a)}</span>`}</button></li>`).join('')}</ol>
@@ -247,8 +249,10 @@ function animaGlobo(dt){if(espera&&!busy()){const l=espera;espera=null;l()}
  const bx=Math.max(10,Math.min(w-bw-10,x-bw/2)),arriba=yc-bh-14>8,by=arriba?yc-bh-14:Math.min(yp+14,h-bh-64),dentro=x>14&&x<w-14&&(arriba?yc<h:by>yp);
  gl.style.transform=`translate(${bx}px,${Math.max(8,Math.min(by,h-bh-60))}px)`;
  glI.style.display=dentro?'':'none';glI.style.left=Math.max(24,Math.min(bw-24,x-bx))+'px';glI.style.top=(arriba?bh:0)+'px'}
+const conSin=t=>t.replace(/\(con o sin ceremonia\)/,cer?'con ceremonia':'sin ceremonia');
+const botonesCer=()=>`<div class="row g" role="group" aria-label="Forma de circular">${[[1,'Con ceremonia'],[0,'Sin ceremonia']].map(([v,n])=>`<button data-cer="${v}" aria-pressed="${!!v==cer}">${n}</button>`).join('')}</div>`;
 // frase exacta del PDF del hermano, si lo abrió; si no, el resumen de esta página
-function frase([v,t,parte,re]){const i=re&&rit?.[0].items.find(i=>i.sec==parte&&i.v==v&&re.test(i.t));return{v,t:i?i.t:t}}
+function frase([v,t,parte,re]){const i=re&&rit?.[0].items.find(i=>i.sec==parte&&i.v==v&&re.test(i.t));return{v,t:conSin(i?i.t:t)}}
 function apunta(x){if(!x.v||x.v=='TODOS')return;linkG.clear();destinatario(x).forEach(i=>{if(people[i])link([x.v,i],1)})}
 
 // ---------- práctica ----------
@@ -284,6 +288,7 @@ function render(){
   if(les){const s=les.steps[step];h=`<div class="now"><h2>${esc(les.n)}</h2><strong>${esc(s.t)}</strong><p>${esc(s.d)}</p>${s.grupos?`<strong id="live">${grupo<0?'':'Entra: '+esc(s.grupos[grupo][0])}</strong>`:''}</div>
    <div class="row g"><button data-a="prev" ${step?'':'disabled'}>Anterior</button><button class="p" data-a="play">${playing?'Pausa':'Reproducir'}</button><button data-a="next" ${step<les.steps.length-1?'':'disabled'}>Siguiente</button></div>
    <div class="row"><button data-a="speed">Velocidad ${speed}×</button><button data-a="all">Otros recorridos</button></div>
+   ${les.pasos?botonesCer():''}
    ${les.steps.some(q=>q.dice?.some(x=>x[3]))?(rit?'<p class="mut">Los globos muestran las palabras exactas de tu PDF.</p>':'<div class="now"><p>Los globos muestran un resumen. Abre tu PDF y dirán las palabras exactas del ritual.</p><label class="file" style="color:var(--on)">Abrir mi PDF del ritual<input type="file" id="pdf" accept="application/pdf,.pdf"></label></div>'):''}
    <ol>${les.steps.map((q,i)=>`<li><button data-step="${i}" class="${i==step?'on':''}">${esc(q.t)}</button></li>`).join('')}</ol>`}
   else h=`<div class="list">${RECORRIDOS.map(l=>`<button data-les="${l.id}"><span>${esc(l.n)}<small>${esc(l.s)}</small></span></button>`).join('')}</div><p class="mut">Los signos, palabras y marchas de cada grado no se muestran: se enseñan con el ritual del taller.</p>`}
@@ -297,6 +302,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.ri){body.scrollTop=0;irA(+d.ri)}
  if(d.of)pick(d.of);if(d.les){body.scrollTop=0;openLes(d.les)}if(d.step){body.scrollTop=0;goStep(+d.step)};if(d.mis){body.scrollTop=0;startMis(+d.mis)}if(d.cam)view(d.cam);
  const a=d.a;
+ if(d.cer){cer=d.cer=='1';saved.cer=cer;save();if(les){const l=les,n=Math.min(step,2);les={...l,steps:l.pasos(cer)};goStep(n)}else if(rcap)abreCap(rit.indexOf(rcap),ri)}
  if(a=='back'){sel=moving=null;reset();view('iso');render()}
  if(a=='pov'){const p=home(sel),f=facing(p);want={pov:1,p:V(p[0]+f[0]*.2,floorY(p[0])+1.95,p[1]+f[1]*.2)};yaw=Math.atan2(f[0],f[1]);pitch=-.12;say('Arrastra para mirar alrededor.')}
  if(a=='move'){moving=sel;view('top');say('Toca el piso donde se sienta '+people[sel].o.n+'.');render()}
